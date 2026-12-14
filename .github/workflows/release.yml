@@ -1,0 +1,63 @@
+name: Release
+
+# Runs when a GitHub release is published (tag = version, e.g. "1.0.1").
+# 1. Writes the version, manifest and download URLs into module.json.
+# 2. Builds module.zip and attaches module.json and module.zip to the release.
+# 3. If the FOUNDRY_RELEASE_TOKEN secret exists, registers the version on foundryvtt.com
+#    through the Package Release API.
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      FOUNDRY_RELEASE_TOKEN: ${{ secrets.FOUNDRY_RELEASE_TOKEN }}
+      REPO: ${{ github.repository }}
+      TAG: ${{ github.event.release.tag_name }}
+      NOTES_URL: ${{ github.event.release.html_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Write version and URLs into module.json
+        run: |
+          VERSION="${TAG#v}"
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          jq --arg version "$VERSION" \
+             --arg manifest "https://github.com/$REPO/releases/latest/download/module.json" \
+             --arg download "https://github.com/$REPO/releases/download/$TAG/module.zip" \
+             '.version = $version | .manifest = $manifest | .download = $download' \
+             module.json > module.tmp.json
+          mv module.tmp.json module.json
+          cat module.json
+
+      - name: Build module.zip
+        run: zip -r module.zip module.json README.md CHANGELOG.md LICENSE lang scripts styles
+
+      - name: Attach module.json and module.zip to the release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            module.json
+            module.zip
+
+      - name: Register the version on foundryvtt.com
+        if: env.FOUNDRY_RELEASE_TOKEN != ''
+        run: |
+          BODY=$(jq -n \
+            --arg id "$(jq -r .id module.json)" \
+            --arg version "$VERSION" \
+            --arg manifest "https://github.com/$REPO/releases/download/$TAG/module.json" \
+            --arg notes "$NOTES_URL" \
+            --argjson compatibility "$(jq '.compatibility' module.json)" \
+            '{id: $id, release: {version: $version, manifest: $manifest, notes: $notes, compatibility: $compatibility}}')
+          echo "$BODY"
+          curl --fail-with-body -sS -X POST "https://api.foundryvtt.com/_api/packages/release_version/" \
+            -H "Content-Type: application/json" \
+            -H "Authorization: $FOUNDRY_RELEASE_TOKEN" \
+            -d "$BODY"

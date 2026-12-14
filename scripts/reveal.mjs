@@ -1,0 +1,228 @@
+import { t, esc, getSetting, textToHTML } from "./constants.mjs";
+
+/**
+ * Full-screen overlays: the animated reveal, the pick-a-card spread, the zoom view and the hover preview.
+ * They are plain DOM elements so they work the same way on every client and Foundry version.
+ */
+
+function preload(src) {
+  return new Promise(resolve => {
+    if ( !src ) return resolve();
+    const img = new Image();
+    img.onload = img.onerror = () => resolve();
+    img.src = src;
+  });
+}
+
+function shuffled(array) {
+  const a = [...array];
+  for ( let i = a.length - 1; i > 0; i-- ) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+/** Card text as enriched HTML (links, inline rolls...), or an empty string. */
+async function richText(text) {
+  const html = textToHTML(text);
+  if ( !html ) return "";
+  try {
+    return await foundry.applications.ux.TextEditor.implementation.enrichHTML(html);
+  } catch(err) {
+    return html;
+  }
+}
+
+/** Let the user scroll, select and click links in a text box without closing the overlay. */
+function keepClicksInside(el) {
+  el?.addEventListener("click", event => event.stopPropagation());
+}
+
+/* -------------------------------------------- */
+/*  Reveal                                      */
+/* -------------------------------------------- */
+
+/**
+ * Play the reveal animation: the card back flies in, flips, and shows its face with its name and text.
+ * @param {object} data
+ * @param {string} data.name
+ * @param {string} data.img
+ * @param {string} data.back
+ * @param {string} [data.text]      The card text (effect), plain text or HTML.
+ * @param {string} [data.by]
+ * @param {string} [data.deckName]
+ * @param {object} [options]
+ * @param {boolean} [options.fromPick=false]          Start from the centre, continuing the pick animation.
+ * @param {"draw"|"show"|"activate"} [options.kind]   Changes the caption and the glow.
+ * @returns {Promise<void>} Resolves when the overlay is closed.
+ */
+export async function playReveal(data, {fromPick = false, kind = "draw"} = {}) {
+  const [text] = await Promise.all([richText(data.text), preload(data.img), preload(data.back)]);
+  const byKey = {activate: "Reveal.ActivatedBy", show: "Reveal.ShownBy"}[kind] ?? "Reveal.DrawnBy";
+  const subtitle = [data.by ? t(byKey, {name: data.by}) : "", data.deckName ?? ""].filter(Boolean).join(" · ");
+  return new Promise(resolve => {
+    const el = document.createElement("div");
+    el.className = ["bcm-overlay", "bcm-reveal", `kind-${kind}`, fromPick ? "from-pick" : "", text ? "has-text" : ""]
+      .filter(Boolean).join(" ");
+    el.innerHTML = `
+      <div class="bcm-reveal-body">
+        <div class="bcm-reveal-card">
+          <div class="bcm-reveal-inner">
+            <img class="bcm-reveal-face bcm-reveal-back" src="${esc(data.back)}" alt="">
+            <img class="bcm-reveal-face bcm-reveal-front" src="${esc(data.img)}" alt="">
+          </div>
+        </div>
+        <div class="bcm-reveal-caption">
+          ${kind === "activate" ? `<div class="bcm-reveal-badge"><i class="fa-solid fa-bolt"></i> ${t("Reveal.Activated")}</div>` : ""}
+          <h2>${esc(data.name)}</h2>
+          ${subtitle ? `<p>${esc(subtitle)}</p>` : ""}
+          ${text ? `<div class="bcm-card-text">${text}</div>` : ""}
+        </div>
+      </div>
+      <div class="bcm-overlay-hint">${t("Reveal.ClickToClose")}</div>`;
+    keepClicksInside(el.querySelector(".bcm-card-text"));
+    document.body.append(el);
+
+    let closed = false;
+    const close = () => {
+      if ( closed ) return;
+      closed = true;
+      document.removeEventListener("keydown", onKey);
+      el.classList.add("closing");
+      setTimeout(() => {
+        el.remove();
+        resolve();
+      }, 350);
+    };
+    const onKey = event => {
+      if ( event.key === "Escape" ) close();
+    };
+    el.addEventListener("click", close);
+    document.addEventListener("keydown", onKey);
+    const seconds = Number(getSetting("revealDuration")) || 0;
+    if ( seconds > 0 ) setTimeout(close, 2200 + (seconds * 1000));
+    requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add("play")));
+  });
+}
+
+/* -------------------------------------------- */
+/*  Pick a card                                 */
+/* -------------------------------------------- */
+
+/**
+ * Show a spread of face-down cards taken at random from the deck and let the user choose one.
+ * @param {Cards} deck
+ * @param {number} count   How many cards to spread.
+ * @returns {Promise<string|null>} The chosen card id, or null if cancelled.
+ */
+export function pickCard(deck, count = 5) {
+  const available = deck.availableCards;
+  if ( !available.length ) return Promise.resolve(null);
+  const sample = shuffled(available).slice(0, Math.clamp(Number(count) || 5, 1, 13));
+  const n = sample.length;
+  return new Promise(resolve => {
+    const el = document.createElement("div");
+    el.className = "bcm-overlay bcm-picker";
+    const cards = sample.map((card, i) => {
+      const offset = i - ((n - 1) / 2);
+      const style = `--rot:${offset * 6}deg;--lift:${Math.abs(offset) * 10}px;--delay:${i * 60}ms`;
+      return `<button type="button" class="bcm-pick" data-card-id="${card.id}" style="${style}">
+        <img src="${esc(card.back?.img || deck.img)}" alt=""></button>`;
+    }).join("");
+    el.innerHTML = `
+      <h2 class="bcm-picker-title">${esc(t("Reveal.PickTitle", {deck: deck.name}))}</h2>
+      <div class="bcm-picker-spread">${cards}</div>
+      <button type="button" class="bcm-picker-cancel">${t("Reveal.Cancel")}</button>`;
+    document.body.append(el);
+
+    let done = false;
+    const finish = id => {
+      if ( done ) return;
+      done = true;
+      document.removeEventListener("keydown", onKey);
+      el.classList.add(id ? "picked" : "closing");
+      setTimeout(() => {
+        el.remove();
+        resolve(id);
+      }, id ? 650 : 300);
+    };
+    const onKey = event => {
+      if ( event.key === "Escape" ) finish(null);
+    };
+    el.querySelectorAll(".bcm-pick").forEach(btn => btn.addEventListener("click", event => {
+      event.stopPropagation();
+      btn.classList.add("chosen");
+      finish(btn.dataset.cardId);
+    }));
+    el.querySelector(".bcm-picker-cancel").addEventListener("click", () => finish(null));
+    document.addEventListener("keydown", onKey);
+    requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add("play")));
+  });
+}
+
+/* -------------------------------------------- */
+/*  Zoom                                        */
+/* -------------------------------------------- */
+
+/** Show a single card in large size, with its text. Click or Escape closes it. */
+export async function showZoom({img, name, text}) {
+  const html = await richText(text);
+  const el = document.createElement("div");
+  el.className = `bcm-overlay bcm-zoom${html ? " has-text" : ""}`;
+  el.innerHTML = `<div class="bcm-zoom-body">
+      <img src="${esc(img)}" alt="">
+      <div class="bcm-zoom-info">
+        <div class="bcm-zoom-name">${esc(name)}</div>
+        ${html ? `<div class="bcm-card-text">${html}</div>` : ""}
+      </div>
+    </div>
+    <div class="bcm-overlay-hint">${t("Reveal.ClickToClose")}</div>`;
+  keepClicksInside(el.querySelector(".bcm-card-text"));
+  const close = () => {
+    document.removeEventListener("keydown", onKey);
+    el.classList.add("closing");
+    setTimeout(() => el.remove(), 250);
+  };
+  const onKey = event => {
+    if ( event.key === "Escape" ) close();
+  };
+  el.addEventListener("click", close);
+  document.addEventListener("keydown", onKey);
+  document.body.append(el);
+  requestAnimationFrame(() => el.classList.add("play"));
+}
+
+/* -------------------------------------------- */
+/*  Hover preview                               */
+/* -------------------------------------------- */
+
+let previewTimer = null;
+
+let previewToken = 0;
+
+/** Show a large preview of a card (and its text) on the left side of the screen after a short delay. */
+export function showPreview({img, name, text}) {
+  if ( !getSetting("hoverPreview") ) return;
+  clearTimeout(previewTimer);
+  const token = ++previewToken;
+  previewTimer = setTimeout(async () => {
+    const html = await richText(text);
+    if ( token !== previewToken ) return;
+    let el = document.getElementById("bcm-preview");
+    if ( !el ) {
+      el = document.createElement("div");
+      el.id = "bcm-preview";
+      document.body.append(el);
+    }
+    el.innerHTML = `<img src="${esc(img)}" alt=""><div class="bcm-preview-name">${esc(name)}</div>`
+      + (html ? `<div class="bcm-card-text">${html}</div>` : "");
+    el.classList.add("visible");
+  }, 350);
+}
+
+export function hidePreview() {
+  clearTimeout(previewTimer);
+  previewToken++;
+  document.getElementById("bcm-preview")?.classList.remove("visible");
+}

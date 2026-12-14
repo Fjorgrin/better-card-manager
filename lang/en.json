@@ -1,0 +1,243 @@
+{
+  "BCM": {
+    "Controls": {
+      "Group": "Card Table",
+      "Select": "Select and move cards",
+      "Dock": "Show or hide the hand dock",
+      "Manager": "Card manager",
+      "Clear": "Return every card on this table to its deck"
+    },
+    "Dock": {
+      "Draw": "Draw",
+      "Reveal": "Reveal",
+      "DrawHint": "Draw from the selected deck (Shift+click to draw several)",
+      "ChooseHand": "Hand shown in the dock",
+      "ChooseDeck": "Deck to draw from",
+      "CardCount": "Cards in this hand",
+      "TableTools": "Card table tools (move, rotate, flip cards on the scene)",
+      "Collapse": "Collapse",
+      "Expand": "Expand",
+      "Hide": "Hide the dock (show it again from the Card Table controls or the settings)",
+      "NoHand": "No hand",
+      "NoHandGM": "No hand yet: open the card manager and click \"Create missing hands\".",
+      "NoHandPlayer": "You have no hand yet: the GM must be connected to create it.",
+      "EmptyHand": "Your hand is empty. Draw a card, or drop one here.",
+      "Resize": "Drag to resize the dock (double-click to reset)"
+    },
+    "Menu": {
+      "View": "Look closer",
+      "PlayToTable": "Play on the table",
+      "PlayFaceDown": "Play face down",
+      "ShowEveryone": "Show to everyone",
+      "Give": "Give to…",
+      "GiveTitle": "Give to",
+      "Discard": "Discard",
+      "ReturnToDeck": "Return to its deck",
+      "TakeToHand": "Take into my hand",
+      "Flip": "Flip",
+      "RotateRight": "Rotate right",
+      "RotateLeft": "Rotate left",
+      "BringFront": "Bring to front",
+      "SendBack": "Send to back",
+      "Lock": "Lock in place",
+      "Unlock": "Unlock",
+      "FaceDownCard": "Face-down card",
+      "SelectedCount": "{count} selected cards",
+      "Offline": "offline",
+      "NoOtherHands": "No other hands",
+      "Activate": "Activate (reveal to everyone)",
+      "ActivateDiscard": "Activate, then discard",
+      "DrawToHand": "Draw into my hand",
+      "DrawReveal": "Draw (animated reveal)",
+      "DrawToTable": "Draw onto the table",
+      "DrawToTableFaceDown": "Draw onto the table, face down",
+      "Deal": "Deal to players…",
+      "PlaceDiscard": "Put its discard pile next to it",
+      "RemoveFromTable": "Remove from the table",
+      "TakeTop": "Take the top card into my hand",
+      "ViewTop": "Look at the top card",
+      "OpenPile": "Open the pile",
+      "ShuffleBack": "Shuffle back into its deck",
+      "CardsCount": "{count} cards",
+      "DeckHint": "Drag: take the top card · Shift+drag: move · Double-click: draw",
+      "PileHint": "Drag: take the top card · Shift+drag: move · Drop cards here to add them"
+    },
+    "Reveal": {
+      "DrawnBy": "Drawn by {name}",
+      "ClickToClose": "Click anywhere to close",
+      "PickTitle": "{deck}: choose a card",
+      "Cancel": "Cancel",
+      "ShownBy": "Shown by {name}",
+      "ActivatedBy": "Activated by {name}",
+      "Activated": "Activated"
+    },
+    "Manager": {
+      "Title": "Better Card Manager",
+      "Open": "Card manager",
+      "Decks": "Decks",
+      "NewDeck": "New deck from folder",
+      "NoDecks": "No decks yet. Create one with the button above, or from the Cards sidebar.",
+      "Available": "{available}/{total} in the deck",
+      "GMOnlyDraw": "GM only",
+      "DrawToMyHand": "Draw (to my hand, or reveal)",
+      "Deal": "Deal to players",
+      "Shuffle": "Shuffle",
+      "Reset": "Collect every card back and shuffle",
+      "DeckSettings": "Deck behaviour",
+      "OpenSheet": "Open the sheet",
+      "Hands": "Hands",
+      "CreateHands": "Create missing hands",
+      "CardsInHand": "{count} cards in hand",
+      "NoHandYet": "No hand yet",
+      "EmptyHand": "Return the whole hand to its decks",
+      "Table": "Table",
+      "TableInfo": "{scene}: {count} cards on the table",
+      "NoScene": "No scene is being viewed.",
+      "TableTools": "Table tools",
+      "TableClear": "Clear the table",
+      "PutOnTable": "Put on the table, with its discard pile",
+      "DragHint": "Drag onto the scene to put this deck on the table"
+    },
+    "Dialog": {
+      "ClearTitle": "Clear the table",
+      "ClearContent": "Return every card on this scene's table to its deck?",
+      "ResetTitle": "Reset deck",
+      "ResetContent": "Collect every card of <strong>{deck}</strong> from hands, tables and discard piles, then shuffle?",
+      "DealTitle": "Deal from {deck}",
+      "CardsEach": "Cards for each player",
+      "DealTo": "Deal to",
+      "NoPlayers": "There are no players.",
+      "DrawManyTitle": "Draw cards",
+      "HowMany": "How many cards?",
+      "Save": "Save",
+      "Create": "Create",
+      "Browse": "Browse",
+      "Optional": "Optional",
+      "NewDeckTitle": "New deck from a folder of images",
+      "NewDeckIntro": "Every image in the folder becomes a card. The card name is taken from the file name.",
+      "DeckName": "Deck name",
+      "DeckNameDefault": "New Deck",
+      "Folder": "Image folder",
+      "BackImage": "Card back image",
+      "BackHint": "If the back image is inside the same folder, it is not turned into a card."
+    },
+    "Settings": {
+      "AutoCreateHands": {
+        "Name": "Create a hand for every user",
+        "Hint": "When a GM connects, every user without a hand gets one automatically, in the Better Card Manager folder of the Cards sidebar."
+      },
+      "ChatMode": {
+        "Name": "Chat messages",
+        "Hint": "Compact: one short line for draws, plays, discards and reveals. None: no chat messages from Better Card Manager.",
+        "Compact": "Compact",
+        "None": "None"
+      },
+      "TableControl": {
+        "Name": "Who can move cards on the table",
+        "Hint": "Which table cards players can move, rotate, flip or pick up. Locked cards can only be changed by the GM.",
+        "All": "Every player can handle every card",
+        "Own": "Players can handle only the cards they played"
+      },
+      "TableCardHeight": {
+        "Name": "Card size on the table",
+        "Hint": "Height of a card on the table, in grid squares."
+      },
+      "RevealDuration": {
+        "Name": "Reveal duration",
+        "Hint": "Seconds the revealed card stays on screen after the animation. 0 keeps it until the user clicks."
+      },
+      "ShowDock": {
+        "Name": "Show the hand dock",
+        "Hint": "Show your hand as a row of cards above the macro bar."
+      },
+      "DockCardHeight": {
+        "Name": "Card size in the dock",
+        "Hint": "Height of the cards in the hand dock, in pixels. You can also drag the corner handle of the dock."
+      },
+      "HoverPreview": {
+        "Name": "Large preview on hover",
+        "Hint": "Show a large image of a table card while the mouse is over it."
+      },
+      "AutoActivateTable": {
+        "Name": "Switch to the table tools after playing a card",
+        "Hint": "After you play a card on the table, the Card Table controls are selected so you can move it right away."
+      },
+      "Deck": {
+        "Title": "Deck behaviour: {deck}",
+        "Intro": "These options only change how Better Card Manager uses this deck.",
+        "PlayersCanDraw": "Players can draw from this deck",
+        "Mode": "When drawing",
+        "ModeHand": "Draw into the hand",
+        "ModeReveal": "Reveal with an animation",
+        "ModeHint": "Use \"Reveal\" for decks like the Deck of Many Things: the drawn card is shown with an animation.",
+        "RevealOptions": "Reveal options",
+        "DrawStyle": "How the card is chosen",
+        "StyleTop": "Top card of the deck",
+        "StylePick": "Pick one from a spread",
+        "PickCount": "Cards in the spread",
+        "RevealTarget": "After the reveal, the card goes",
+        "TargetHand": "into the hand of who drew it",
+        "TargetTable": "on the table, at the centre of the view",
+        "TargetDiscard": "to the discard pile",
+        "TargetDeck": "back into the deck (reshuffled)",
+        "RevealToAll": "Everyone sees the reveal (otherwise only the drawer and the GM)",
+        "AutoReshuffle": "When the deck runs out, shuffle the discard pile back in"
+      }
+    },
+    "Keys": {
+      "Flip": "Card table: flip selected cards",
+      "RotateLeft": "Card table: rotate selected cards left",
+      "RotateRight": "Card table: rotate selected cards right",
+      "TakeToHand": "Card table: take selected cards into your hand"
+    },
+    "Stack": {
+      "FolderName": "Better Card Manager",
+      "HandName": "Hand of {name}",
+      "TableName": "Table: {name}",
+      "DiscardName": "{name} (discard)"
+    },
+    "Chat": {
+      "Drew": "<strong>{user}</strong> drew {count} card(s) from <em>{deck}</em>.",
+      "Revealed": "<strong>{user}</strong> revealed <strong>{card}</strong> from <em>{deck}</em>.",
+      "Played": "<strong>{user}</strong> played <strong>{card}</strong> on the table.",
+      "PlayedFaceDown": "<strong>{user}</strong> played a card face down.",
+      "Discarded": "<strong>{user}</strong> discarded {count} card(s).",
+      "Returned": "<strong>{user}</strong> returned {count} card(s) to <em>{target}</em>.",
+      "Moved": "<strong>{user}</strong> moved {count} card(s) to <em>{target}</em>.",
+      "Shuffled": "<strong>{user}</strong> shuffled <em>{deck}</em>.",
+      "Reset": "<em>{deck}</em> was collected and shuffled.",
+      "Reshuffled": "The discard pile was shuffled back into <em>{deck}</em>.",
+      "Dealt": "{count} card(s) from <em>{deck}</em> dealt to {users}.",
+      "Activated": "<strong>{user}</strong> activated <strong>{card}</strong>.",
+      "DrewToTable": "<strong>{user}</strong> drew <strong>{card}</strong> from <em>{deck}</em> onto the table.",
+      "DrewToTableFaceDown": "<strong>{user}</strong> drew a card from <em>{deck}</em> onto the table, face down."
+    },
+    "Notify": {
+      "ChooseDeck": "Choose a deck to draw from.",
+      "NoHand": "You have no hand to put the card in.",
+      "NoScene": "Open a scene to use the card table.",
+      "NoImages": "No images found in {folder}.",
+      "DeckCreated": "Deck \"{deck}\" created with {count} cards.",
+      "WrongDeck": "Only cards of {deck} can go back into it.",
+      "HandOnTable": "Hands cannot be put on the table: drag a deck or a pile."
+    },
+    "Error": {
+      "NoGM": "A GM must be connected to do this.",
+      "Timeout": "The GM did not answer in time.",
+      "NoCard": "Card not found.",
+      "NoDeck": "Deck not found.",
+      "NoHand": "Hand not found.",
+      "NoScene": "Scene not found.",
+      "NoTable": "This scene has no card table yet.",
+      "NoDestination": "There is nowhere to send this card.",
+      "NoPermission": "You are not allowed to do this with that card.",
+      "NoDrawPermission": "Players cannot draw from this deck.",
+      "NotYourHand": "That hand is not yours.",
+      "NotEnough": "There are not enough cards left in {deck}.",
+      "CardUnavailable": "That card is no longer in the deck.",
+      "GMOnly": "Only a GM can do this.",
+      "NoStack": "Card stack not found.",
+      "NotOnTable": "That deck or pile is not on this table."
+    }
+  }
+}

@@ -1,0 +1,13 @@
+# Changelog
+
+## 1.0.0
+
+First public release.
+
+- Hand dock above the macro bar for every user: fan of cards, deck selector, one-click Draw (Shift+click for several), drag cards to play them, right-click menu, drop cards to take them. Resizable from its corner handle.
+- Hands, per-scene table piles and per-deck discard piles are created automatically. Players' actions are executed by the connected GM, so players can draw without owning the deck.
+- Per-deck behaviour: draw into the hand, or animated reveal (optionally picking a card from a face-down spread) that sends the card to the hand, the table, the discard pile or back into the deck.
+- Card text (effect) shown in reveals, zoom, hover preview and chat. Activate a card from the hand or the table to reveal it to everyone.
+- Card Table canvas layer: move, box-select, rotate, flip, lock, z-order, discard, return to deck, take into hand.
+- Decks and piles on the table: drag to take the top card, Shift+drag to move, double-click to draw, drop cards onto piles.
+- GM manager window: draw, deal, shuffle, reset, deck behaviour, new deck from a folder of images, put a deck and its discard pile on the table.
