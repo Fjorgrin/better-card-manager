@@ -73,17 +73,21 @@ export function openMenu(items, {x, y}, {title} = {}) {
     if ( !el.contains(event.target) ) closeMenu();
   };
   const onKey = event => {
-    if ( event.key === "Escape" ) closeMenu();
+    if ( event.key !== "Escape" ) return;
+    event.preventDefault();
+    event.stopPropagation();
+    event.stopImmediatePropagation();
+    closeMenu();
   };
   setTimeout(() => {
     document.addEventListener("pointerdown", onPointer, true);
-    document.addEventListener("keydown", onKey);
+    document.addEventListener("keydown", onKey, true);
   }, 0);
   current = {
     el,
     cleanup: () => {
       document.removeEventListener("pointerdown", onPointer, true);
-      document.removeEventListener("keydown", onKey);
+      document.removeEventListener("keydown", onKey, true);
     }
   };
   return el;

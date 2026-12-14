@@ -520,14 +520,16 @@
   display: flex;
   justify-content: center;
   align-items: flex-end;
-  padding: 40px 80px 20px;
+  max-width: 96vw;
+  padding: 40px 2vw 20px;
 }
 
 .bcm-picker .bcm-pick {
   flex: 0 0 auto;
   width: auto;
-  height: min(38vh, 360px);
-  margin: 0 -2.2vh;
+  /* Fit the spread in narrow windows: about 1.15 window widths of card height shared by all cards */
+  height: min(38vh, 360px, calc(115vw / var(--n, 5)));
+  margin: 0 calc(min(38vh, 360px, calc(115vw / var(--n, 5))) * -0.06);
   padding: 0;
   background: none;
   border: none;

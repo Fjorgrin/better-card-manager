@@ -34,6 +34,29 @@ async function richText(text) {
   }
 }
 
+/**
+ * Listen for Escape while an overlay is open. The listener runs in the capture phase and stops the event,
+ * so Foundry's own Escape handling (which would open the main menu) does not run as well.
+ * @param {Function} onEscape
+ * @returns {Function} A function removing the listener.
+ */
+function captureEscape(onEscape) {
+  const handler = event => {
+    if ( event.key !== "Escape" ) return;
+    event.preventDefault();
+    event.stopPropagation();
+    event.stopImmediatePropagation();
+    onEscape();
+  };
+  document.addEventListener("keydown", handler, true);
+  return () => document.removeEventListener("keydown", handler, true);
+}
+
+/** Hide any open tooltip, so it does not stay on top of an overlay. */
+function hideTooltips() {
+  game.tooltip?.deactivate?.();
+}
+
 /** Let the user scroll, select and click links in a text box without closing the overlay. */
 function keepClicksInside(el) {
   el?.addEventListener("click", event => event.stopPropagation());
@@ -84,22 +107,21 @@ export async function playReveal(data, {fromPick = false, kind = "draw"} = {}) {
     keepClicksInside(el.querySelector(".bcm-card-text"));
     document.body.append(el);
 
+    hideTooltips();
     let closed = false;
+    let releaseEscape = () => {};
     const close = () => {
       if ( closed ) return;
       closed = true;
-      document.removeEventListener("keydown", onKey);
+      releaseEscape();
       el.classList.add("closing");
       setTimeout(() => {
         el.remove();
         resolve();
       }, 350);
     };
-    const onKey = event => {
-      if ( event.key === "Escape" ) close();
-    };
     el.addEventListener("click", close);
-    document.addEventListener("keydown", onKey);
+    releaseEscape = captureEscape(close);
     const seconds = Number(getSetting("revealDuration")) || 0;
     if ( seconds > 0 ) setTimeout(close, 2200 + (seconds * 1000));
     requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add("play")));
@@ -132,23 +154,22 @@ export function pickCard(deck, count = 5) {
     }).join("");
     el.innerHTML = `
       <h2 class="bcm-picker-title">${esc(t("Reveal.PickTitle", {deck: deck.name}))}</h2>
-      <div class="bcm-picker-spread">${cards}</div>
+      <div class="bcm-picker-spread" style="--n:${n}">${cards}</div>
       <button type="button" class="bcm-picker-cancel">${t("Reveal.Cancel")}</button>`;
     document.body.append(el);
 
+    hideTooltips();
     let done = false;
+    let releaseEscape = () => {};
     const finish = id => {
       if ( done ) return;
       done = true;
-      document.removeEventListener("keydown", onKey);
+      releaseEscape();
       el.classList.add(id ? "picked" : "closing");
       setTimeout(() => {
         el.remove();
         resolve(id);
       }, id ? 650 : 300);
-    };
-    const onKey = event => {
-      if ( event.key === "Escape" ) finish(null);
     };
     el.querySelectorAll(".bcm-pick").forEach(btn => btn.addEventListener("click", event => {
       event.stopPropagation();
@@ -156,7 +177,7 @@ export function pickCard(deck, count = 5) {
       finish(btn.dataset.cardId);
     }));
     el.querySelector(".bcm-picker-cancel").addEventListener("click", () => finish(null));
-    document.addEventListener("keydown", onKey);
+    releaseEscape = captureEscape(() => finish(null));
     requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add("play")));
   });
 }
@@ -179,16 +200,15 @@ export async function showZoom({img, name, text}) {
     </div>
     <div class="bcm-overlay-hint">${t("Reveal.ClickToClose")}</div>`;
   keepClicksInside(el.querySelector(".bcm-card-text"));
+  hideTooltips();
+  let releaseEscape = () => {};
   const close = () => {
-    document.removeEventListener("keydown", onKey);
+    releaseEscape();
     el.classList.add("closing");
     setTimeout(() => el.remove(), 250);
   };
-  const onKey = event => {
-    if ( event.key === "Escape" ) close();
-  };
   el.addEventListener("click", close);
-  document.addEventListener("keydown", onKey);
+  releaseEscape = captureEscape(close);
   document.body.append(el);
   requestAnimationFrame(() => el.classList.add("play"));
 }

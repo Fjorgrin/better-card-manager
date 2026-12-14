@@ -33,7 +33,7 @@ In Foundry VTT, open **Add-on Modules → Install Module** and search for *Bette
 https://github.com/Fjorgrin/better-card-manager/releases/latest/download/module.json
 ```
 
-Requires Foundry VTT version 14. System agnostic.
+Works with Foundry VTT versions 13 and 14 (tested on 13.351 and 14.369). System agnostic.
 
 ## Notes
 

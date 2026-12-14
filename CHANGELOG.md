@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.1
+
+- Foundry VTT 13 support (tested on 13.351).
+- Escape now closes reveals, the card spread, the zoom view and menus without also opening Foundry's main menu.
+- Tooltips no longer stay on top of reveals and zoom views.
+- The pick-a-card spread fits narrow windows.
+
 ## 1.0.0
 
 First public release.
