@@ -115,6 +115,11 @@ export class CardTableLayer extends InteractionLayer {
     return super._tearDown(options);
   }
 
+  /** Keep the texts of the decks and piles on the table readable after the view turned. */
+  orientTexts() {
+    for ( const stack of this.stacks.values() ) stack.orientText();
+  }
+
   /** Re-create the drawn cards from the table pile of the current scene. */
   async syncAll() {
     if ( !this.cardContainer ) return;
@@ -922,7 +927,8 @@ class TableStack extends PIXI.Container {
     this.label.style.fontSize = Math.round(Math.max(14, h * 0.075));
     this.label.style.wordWrap = true;
     this.label.style.wordWrapWidth = w * 1.6;
-    this.label.position.set(0, (h / 2) + (layers * step) + 6);
+    this._thick = layers * step;
+    this.orientText();
 
     this.hitArea = new PIXI.Rectangle(-w / 2, -h / 2, w + (layers * step), h + (layers * step));
     this.zIndex = data.sort ?? 0;
@@ -947,6 +953,24 @@ class TableStack extends PIXI.Container {
       {parent: this, attribute: "y", to: y},
       {parent: this, attribute: "angle", to: angle}
     ], {name, duration: 220, context: this});
+  }
+
+  /**
+   * Keep the name and the card count readable in the current view (the view turns with the user's seat), with the
+   * name below the stack as seen on screen.
+   */
+  orientText() {
+    if ( this.destroyed ) return;
+    const angle = Math.toRadians(this.data.rotation ?? 0) + (canvas.stage?.rotation ?? 0);
+    const sin = Math.sin(angle);
+    const cos = Math.cos(angle);
+    this.countText.rotation = -angle;
+    this.label.rotation = -angle;
+    // The screen's "down" direction, in the stack's own frame
+    const down = {x: sin, y: cos};
+    const thick = ((down.x > 0.01) || (down.y > 0.01)) ? (this._thick ?? 0) : 0;
+    const distance = (Math.abs(sin) * this.w / 2) + (Math.abs(cos) * this.h / 2) + thick + 6;
+    this.label.position.set(down.x * distance, down.y * distance);
   }
 
   refreshFrame() {

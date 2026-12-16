@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.3.0
+
+- Seats around the table: in the card manager (Table section), mark the current scene as a card table and choose each user's seat (bottom, top, left, right). Each user's view turns so that their side is at the bottom of their screen, and the cards they play face them.
+- Deck and pile names and card counts stay readable from every seat.
+- Arrow-key panning and panning at the screen edge follow the turned view.
+
 ## 1.2.0
 
 - Decks are hidden from players by default: a deck appears in their hand dock only after you turn on "Players can see and draw from this deck" in its Deck behaviour. Decks whose behaviour you already saved keep their setting.

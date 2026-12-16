@@ -1,6 +1,7 @@
 import { MODULE_ID, t, esc } from "./constants.mjs";
 import * as S from "./stacks.mjs";
 import * as api from "./api.mjs";
+import { SEATS, isCardTable, seatOf } from "./seats.mjs";
 
 const { ApplicationV2, DialogV2 } = foundry.applications.api;
 
@@ -85,6 +86,22 @@ export class BCMManager extends ApplicationV2 {
       ? t("Manager.TableInfo", {scene: esc(canvas.scene.name), count: table?.cards.size ?? 0})
       : t("Manager.NoScene");
 
+    // Seats around the table of the current scene
+    const seated = isCardTable(canvas.scene);
+    const seatOptions = current => Object.keys(SEATS).map(seat =>
+      `<option value="${seat}" ${seat === current ? "selected" : ""}>${t(`Seats.${seat}`)}</option>`).join("");
+    const seatRows = seated ? users.map(user => `<li>
+        <span class="bcm-mgr-dot ${user.active ? "online" : ""}" style="--user-color:${esc(user.color?.css ?? user.color)}"></span>
+        <span class="bcm-seat-name">${esc(user.name)}</span>
+        <select data-seat-user="${user.id}" aria-label="${esc(t("Seats.SeatOf", {user: user.name}))}">${seatOptions(seatOf(user, canvas.scene))}</select>
+      </li>`).join("") : "";
+    const seatsHTML = `
+        <div class="bcm-mgr-seats">
+          <label class="bcm-check"><input type="checkbox" data-seat-toggle ${seated ? "checked" : ""} ${canvas.scene ? "" : "disabled"}>
+            ${t("Seats.Enable")}</label>
+          ${seated ? `<ul class="bcm-seat-list">${seatRows}</ul><p class="hint">${t("Seats.Hint")}</p>` : ""}
+        </div>`;
+
     return `
       <section class="bcm-mgr-section">
         <header><h3><i class="fa-solid fa-layer-group"></i> ${t("Manager.Decks")}</h3>
@@ -102,7 +119,7 @@ export class BCMManager extends ApplicationV2 {
           <span>${tableInfo}</span>
           <button type="button" data-action="tableActivate" ${canvas.ready ? "" : "disabled"}><i class="fa-solid fa-hand-pointer"></i> ${t("Manager.TableTools")}</button>
           <button type="button" data-action="tableClear" ${table?.cards.size ? "" : "disabled"}><i class="fa-solid fa-broom"></i> ${t("Manager.TableClear")}</button>
-        </div>
+        </div>${seatsHTML}
       </section>`;
   }
 
@@ -116,6 +133,16 @@ export class BCMManager extends ApplicationV2 {
     super._onRender?.(context, options);
     if ( this._dragBound ) return;
     this._dragBound = true;
+    // Seats: turn the card table on or off for the current scene, and choose where each user sits
+    this.element.addEventListener("change", event => {
+      const scene = canvas.scene;
+      if ( !scene || !game.user.isGM ) return;
+      const el = event.target;
+      if ( el.matches?.("[data-seat-toggle]") ) return scene.setFlag(MODULE_ID, "cardTable", el.checked);
+      if ( el.matches?.("[data-seat-user]") ) {
+        return scene.update({[`flags.${MODULE_ID}.seats.${el.dataset.seatUser}`]: el.value});
+      }
+    });
     // Drag a deck row onto the scene to put the deck on the table
     this.element.addEventListener("dragstart", event => {
       const row = event.target.closest?.("[data-deck-id]");

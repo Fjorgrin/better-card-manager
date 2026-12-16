@@ -242,6 +242,15 @@
       "GMOnly": "Only a GM can do this.",
       "NoStack": "Card stack not found.",
       "NotOnTable": "That deck or pile is not on this table."
+    },
+    "Seats": {
+      "Enable": "Card table: everyone sees the table from their own seat",
+      "Hint": "Sides of the table as seen in the default view. Each user's view turns so that their side is at the bottom of their screen, and the cards they play face them. The grid is hidden while a view is turned.",
+      "bottom": "Bottom (default view)",
+      "top": "Top (opposite side)",
+      "left": "Left side",
+      "right": "Right side",
+      "SeatOf": "Seat of {user}"
     }
   }
 }

@@ -7,6 +7,7 @@ import { CardTableLayer } from "./table-layer.mjs";
 import { HandDock } from "./dock.mjs";
 import { BCMManager, openDeckSettings, createDeckFromFolderDialog, dealDialog } from "./manager.mjs";
 import { playReveal } from "./reveal.mjs";
+import { registerSeatHooks, applySeatView } from "./seats.mjs";
 
 /* -------------------------------------------- */
 /*  Init                                        */
@@ -17,6 +18,7 @@ Hooks.once("init", () => {
   registerKeybindings();
 
   CONFIG.Canvas.layers[MODULE_ID] = {layerClass: CardTableLayer, group: "interface"};
+  registerSeatHooks();
 
   registry.openDeckSettings = openDeckSettings;
   registry.dealDialog = dealDialog;
@@ -32,7 +34,8 @@ Hooks.once("init", () => {
     openManager: registry.openManager,
     openDeckSettings,
     createDeckFromFolderDialog,
-    playReveal
+    playReveal,
+    applySeatView
   };
 });
 
@@ -281,6 +284,9 @@ Hooks.on("createCards", onStackChange);
 Hooks.on("updateCards", onStackChange);
 Hooks.on("deleteCards", onStackChange);
 Hooks.on("canvasReady", () => refreshManager());
+Hooks.on("updateScene", (scene, changes) => {
+  if ( (scene === canvas.scene) && ("flags" in changes) ) refreshManager();
+});
 
 /* -------------------------------------------- */
 /*  Canvas drop: play a card on the table       */

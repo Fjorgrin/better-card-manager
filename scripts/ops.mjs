@@ -1,5 +1,6 @@
 import { MODULE_ID, t, esc, getSetting, textToHTML } from "./constants.mjs";
 import * as S from "./stacks.mjs";
+import { cardAngleFor } from "./seats.mjs";
 
 /**
  * Operations executed with GM privileges (directly by a GM, or relayed by a player through the socket).
@@ -182,7 +183,7 @@ export const handlers = {
       }
       case "table": {
         const table = await S.ensureTablePile(scene);
-        const data = {x: Math.round(x), y: Math.round(y), rotation: 0, sort: maxTableSort(table) + 1,
+        const data = {x: Math.round(x), y: Math.round(y), rotation: cardAngleFor(user, scene), sort: maxTableSort(table) + 1,
           locked: false, placedBy: user.id};
         await deck.pass(table, [id], {action: "play", chatNotification: false,
           updateData: {face: 0, flags: tableFlags(data)}});
@@ -212,7 +213,7 @@ export const handlers = {
     if ( card.parent === table ) {
       return handlers.updateTable({sceneId, updates: [{id: card.id, x, y}]}, user);
     }
-    const data = {x: Math.round(x), y: Math.round(y), rotation: 0, sort: maxTableSort(table) + 1,
+    const data = {x: Math.round(x), y: Math.round(y), rotation: cardAngleFor(user, scene), sort: maxTableSort(table) + 1,
       locked: false, placedBy: user.id};
     const face = faceDown ? null : (card.face ?? 0);
     const name = S.frontData(card).name;
@@ -393,7 +394,7 @@ export const handlers = {
     const [id] = pickIds(deck, 1, null);
     const name = S.frontData(deck.cards.get(id)).name;
     const table = await S.ensureTablePile(scene);
-    const data = {x: Math.round(x), y: Math.round(y), rotation: 0, sort: S.maxSceneSort(scene) + 1,
+    const data = {x: Math.round(x), y: Math.round(y), rotation: cardAngleFor(user, scene), sort: S.maxSceneSort(scene) + 1,
       locked: false, placedBy: user.id};
     await deck.pass(table, [id], {action: "play", chatNotification: false,
       updateData: {face: faceDown ? null : 0, flags: tableFlags(data)}});

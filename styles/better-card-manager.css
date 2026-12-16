@@ -822,3 +822,38 @@
   margin-top: 6px;
   font-size: 0.95em;
 }
+
+/* -------------------------------------------- */
+/*  Seats (manager, Table section)              */
+/* -------------------------------------------- */
+
+.bcm-manager .bcm-mgr-seats {
+  margin-top: 8px;
+}
+
+.bcm-manager .bcm-seat-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 4px 12px;
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.bcm-manager .bcm-seat-list li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.bcm-manager .bcm-seat-name {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bcm-manager .bcm-seat-list select {
+  flex: 0 0 auto;
+  width: auto;
+}
