@@ -175,6 +175,18 @@ export class CardTableLayer extends InteractionLayer {
     return objs.find(o => o.containsPoint(point)) ?? null;
   }
 
+  /**
+   * The deck or pile that cards dropped at a point would go into: the top stack there, if the user can use it.
+   * A deck the user cannot draw from (or its discard pile) is not a drop target: the cards land on the table.
+   * @param {{x: number, y: number}} point
+   * @param {TableStack} [exclude]
+   * @returns {TableStack|null}
+   */
+  dropTargetAt(point, exclude) {
+    const obj = this.stackAt(point, exclude);
+    return obj?.usable ? obj : null;
+  }
+
   /** Highlight the deck or pile a dragged card would be dropped into. */
   setDropTarget(obj) {
     if ( this.dropTarget === obj ) return;
@@ -699,7 +711,7 @@ class TableCard extends PIXI.Container {
     for ( const {o, x, y} of drag.items ) o.position.set(x + dx, y + dy);
     const overDock = isOverDock(event);
     document.getElementById("bcm-dock")?.classList.toggle(DOCK_HIGHLIGHT, overDock);
-    this.layer.setDropTarget(overDock ? null : this.layer.stackAt(dest));
+    this.layer.setDropTarget(overDock ? null : this.layer.dropTargetAt(dest));
   }
 
   async _onDragLeftDrop(event) {
@@ -720,7 +732,7 @@ class TableCard extends PIXI.Container {
     }
     // Dropped onto a deck or pile on the table
     const dest = event.interactionData?.destination;
-    const target = dest ? this.layer.stackAt(dest) : null;
+    const target = dest ? this.layer.dropTargetAt(dest) : null;
     if ( target ) {
       for ( const {o, x, y} of drag.items ) if ( !o.destroyed ) o.position.set(x, y);
       await api.dropCardsOnStack(drag.items.map(i => i.o.card), target.stack);
@@ -838,11 +850,16 @@ class TableStack extends PIXI.Container {
     return S.topCard(this.stack);
   }
 
+  /** Can the current user do anything with this stack? If not, it is only shown (no menu, no drag, no drop). */
+  get usable() {
+    return S.canUseStack(this.stack, game.user);
+  }
+
   /** Can the user take the top card of this stack? */
   canPull(user) {
     if ( user.isGM ) return true;
     if ( this.isDeck ) return S.canUserDraw(this.stack, user);
-    if ( this.stack.getFlag(MODULE_ID, "discardOf") ) return true;
+    if ( this.stack.getFlag(MODULE_ID, "discardOf") ) return S.canUseStack(this.stack, user);
     return this.stack.testUserPermission(user, "OWNER");
   }
 
@@ -1006,7 +1023,8 @@ class TableStack extends PIXI.Container {
   /* -------------------------------------------- */
 
   _onHoverIn(event) {
-    this.hovered = true;
+    this.hovered = this.usable;
+    this.cursor = this.usable ? "grab" : "default";
     this.refreshFrame();
     const count = t("Menu.CardsCount", {count: this.count});
     const top = this.top;
@@ -1039,6 +1057,7 @@ class TableStack extends PIXI.Container {
   _onClickRight(event) {
     event.stopPropagation();
     hidePreview();
+    if ( !this.usable ) return;
     this.layer.openStackMenu(this, this.#point(event));
   }
 
@@ -1082,7 +1101,7 @@ class TableStack extends PIXI.Container {
     drag.ghost.position.set(dest.x, dest.y);
     const overDock = isOverDock(event);
     document.getElementById("bcm-dock")?.classList.toggle(DOCK_HIGHLIGHT, overDock);
-    this.layer.setDropTarget(overDock ? null : this.layer.stackAt(dest, this));
+    this.layer.setDropTarget(overDock ? null : this.layer.dropTargetAt(dest, this));
   }
 
   async _onDragLeftDrop(event) {
@@ -1106,7 +1125,7 @@ class TableStack extends PIXI.Container {
     drag.ghost.destroy();
     const overDock = isOverDock(event);
     document.getElementById("bcm-dock")?.classList.remove(DOCK_HIGHLIGHT);
-    const target = overDock ? null : this.layer.stackAt(dest, this);
+    const target = overDock ? null : this.layer.dropTargetAt(dest, this);
     this.layer.setDropTarget(null);
     const faceDown = !!(event.altKey || event.nativeEvent?.altKey);
     if ( overDock ) {

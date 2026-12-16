@@ -44,7 +44,7 @@ function canTakeFrom(user, card) {
   const stack = card.parent;
   const flags = stack.flags?.[MODULE_ID] ?? {};
   if ( flags.tableFor ) return canControlTableCard(user, card);
-  if ( flags.discardOf ) return true;
+  if ( flags.discardOf ) return S.canUseStack(stack, user);
   if ( stack.type === "deck" ) return false;
   return stack.testUserPermission(user, "OWNER");
 }
@@ -180,7 +180,7 @@ function canManageStack(user, stack) {
 
 export function canMoveStack(user, stack, data) {
   if ( user.isGM ) return true;
-  if ( !data || data.locked ) return false;
+  if ( !data || data.locked || !S.canUseStack(stack, user) ) return false;
   if ( getSetting("tableControl") === "own" ) return data.placedBy === user.id;
   return true;
 }

@@ -306,7 +306,7 @@ Hooks.on("dropCanvasData", (board, data, event) => {
   fromUuid(data.uuid).then(card => {
     if ( !card ) return;
     // Dropped onto a deck or pile on the table: put it there
-    const target = canvas[MODULE_ID]?.stackAt({x: data.x, y: data.y});
+    const target = canvas[MODULE_ID]?.dropTargetAt({x: data.x, y: data.y});
     if ( target ) return api.dropCardsOnStack([card], target.stack);
     api.placeOnTable(card, {x: data.x, y: data.y, faceDown: !!event?.altKey});
   });

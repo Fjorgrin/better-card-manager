@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.5.1
+
+- A deck placed on the table that a player cannot draw from, and its discard pile, are now only shown to that player: they cannot take cards from them (the discard pile was open to everyone), move them, open their menu or drop cards on them. The GM still checks every request.
+- README: decks on the table are visible to every player; only the hand dock lists just the decks a player can draw from.
+
 ## 1.5.0
 
 - Make a player draw: the GM chooses a connected player from a deck's row in the card manager or from the deck's menu on the table. The player's screen shows the draw as if they had clicked Draw (the spread to pick from, which cannot be cancelled, then the reveal), and the card goes where the deck behaviour says. It also works for decks hidden from players: the GM authorises that single draw.

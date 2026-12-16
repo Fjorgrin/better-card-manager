@@ -132,6 +132,22 @@ export function canUserDraw(deck, user = game.user) {
   return !allowed.length || allowed.includes(user.id);
 }
 
+/**
+ * Can a user use a deck or pile placed on the table (take cards from it, move it, drop cards on it)?
+ * A deck and its discard pile: only users who can draw from the deck (the others still see them). Other piles: yes,
+ * their own permissions still apply.
+ * @param {Cards} stack
+ * @param {User} [user]
+ * @returns {boolean}
+ */
+export function canUseStack(stack, user = game.user) {
+  if ( user.isGM ) return true;
+  if ( stack?.type === "deck" ) return canUserDraw(stack, user);
+  const deck = game.cards.get(stack?.getFlag(MODULE_ID, "discardOf"));
+  if ( deck?.type === "deck" ) return canUserDraw(deck, user);
+  return true;
+}
+
 export function drawableDecks(user = game.user) {
   return game.cards
     .filter(c => (c.type === "deck") && canUserDraw(c, user))
