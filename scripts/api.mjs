@@ -107,6 +107,29 @@ export async function onForcedDraw(data, sender) {
 /*  Table                                       */
 /* -------------------------------------------- */
 
+/**
+ * Should a card put on the table land face down? The user's default ("Play cards face down" in the Card Table
+ * controls), reversed while Alt is held.
+ * @param {Event|PIXI.FederatedEvent} [event]
+ * @returns {boolean}
+ */
+export function faceDownFor(event) {
+  const alt = !!(event?.altKey || event?.nativeEvent?.altKey);
+  return !!getSetting("playFaceDown") !== alt;
+}
+
+/**
+ * Labels and icons of the two "put on the table" menu entries: the user's default first, then the other way.
+ * @param {string} upKey     Localization key of the face up entry
+ * @param {string} downKey   Localization key of the face down entry
+ * @returns {{faceDown: boolean, label: string, icon: string}[]}
+ */
+export function tableChoices(upKey, downKey) {
+  const up = {faceDown: false, label: t(upKey), icon: "fa-solid fa-table"};
+  const down = {faceDown: true, label: t(downKey), icon: "fa-solid fa-eye-slash"};
+  return getSetting("playFaceDown") ? [down, up] : [up, down];
+}
+
 export async function placeOnTable(card, {x, y, faceDown = false} = {}) {
   if ( !canvas.ready || !canvas.scene ) {
     ui.notifications.warn(t("Notify.NoScene"));

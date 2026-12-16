@@ -112,6 +112,17 @@ function registerSettings() {
     onChange: rerenderDock
   });
 
+  game.settings.register(MODULE_ID, "playFaceDown", {
+    name: "BCM.Settings.PlayFaceDown.Name",
+    hint: "BCM.Settings.PlayFaceDown.Hint",
+    scope: "client",
+    config: true,
+    type: Boolean,
+    default: false,
+    // Keep the toggle in the Card Table controls in step when the setting changes elsewhere
+    onChange: () => ui.controls?.render({reset: true})
+  });
+
   game.settings.register(MODULE_ID, "dockCardHeight", {
     name: "BCM.Settings.DockCardHeight.Name",
     hint: "BCM.Settings.DockCardHeight.Hint",
@@ -308,7 +319,7 @@ Hooks.on("dropCanvasData", (board, data, event) => {
     // Dropped onto a deck or pile on the table: put it there
     const target = canvas[MODULE_ID]?.dropTargetAt({x: data.x, y: data.y});
     if ( target ) return api.dropCardsOnStack([card], target.stack);
-    api.placeOnTable(card, {x: data.x, y: data.y, faceDown: !!event?.altKey});
+    api.placeOnTable(card, {x: data.x, y: data.y, faceDown: api.faceDownFor(event)});
   });
   return false;
 });

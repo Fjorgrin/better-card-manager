@@ -49,6 +49,15 @@ export class CardTableLayer extends InteractionLayer {
           title: "BCM.Controls.Select",
           icon: "fa-solid fa-hand-pointer"
         },
+        faceDown: {
+          name: "faceDown",
+          order: 5,
+          title: "BCM.Controls.FaceDown",
+          icon: "fa-solid fa-eye-slash",
+          toggle: true,
+          active: !!getSetting("playFaceDown"),
+          onChange: (event, active) => game.settings.set(MODULE_ID, "playFaceDown", active)
+        },
         dock: {
           name: "dock",
           order: 2,
@@ -352,10 +361,9 @@ export class CardTableLayer extends InteractionLayer {
         {icon: settings.mode === "reveal" ? "fa-solid fa-wand-sparkles" : "fa-solid fa-hand-holding",
           label: settings.mode === "reveal" ? t("Menu.DrawReveal") : t("Menu.DrawToHand"),
           visible: canDraw && !!top, onClick: () => api.drawFromDeck(stack, hand)},
-        {icon: "fa-solid fa-table", label: t("Menu.DrawToTable"), visible: canDraw && !!top,
-          onClick: () => api.drawToTable(stack, beside)},
-        {icon: "fa-solid fa-eye-slash", label: t("Menu.DrawToTableFaceDown"), visible: canDraw && !!top,
-          onClick: () => api.drawToTable(stack, {...beside, faceDown: true})},
+        ...api.tableChoices(getSetting("playFaceDown") ? "Menu.DrawToTableFaceUp" : "Menu.DrawToTable",
+          "Menu.DrawToTableFaceDown").map(c => ({icon: c.icon, label: c.label, visible: canDraw && !!top,
+          onClick: () => api.drawToTable(stack, {...beside, faceDown: c.faceDown})})),
         "-",
         {icon: "fa-solid fa-shuffle", label: t("Manager.Shuffle"),
           visible: isGM || stack.testUserPermission(game.user, "OWNER"),
@@ -1127,7 +1135,7 @@ class TableStack extends PIXI.Container {
     document.getElementById("bcm-dock")?.classList.remove(DOCK_HIGHLIGHT);
     const target = overDock ? null : this.layer.dropTargetAt(dest, this);
     this.layer.setDropTarget(null);
-    const faceDown = !!(event.altKey || event.nativeEvent?.altKey);
+    const faceDown = api.faceDownFor(event);
     if ( overDock ) {
       if ( this.isDeck ) await api.drawToHand(this.stack);
       else await api.takeToHand([drag.top]);

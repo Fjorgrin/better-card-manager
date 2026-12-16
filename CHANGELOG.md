@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.6.0
+
+- "Play cards face down": a toggle in the Card Table controls (also in the module settings, per user). When it is on, cards you put on the table from your hand or straight from a deck land face down: dragging them onto the scene, pulling the top card of a deck on the table, and the first "play" / "draw onto the table" entry of the menus. Alt while dropping, and the second menu entry, play the other way.
+
 ## 1.5.2
 
 - Card manager: the "drag onto the scene" hint of a deck only appears over the deck's image, instead of over the whole row (it flickered while moving to the row's buttons). The whole row can still be dragged.

@@ -2,7 +2,7 @@
   "id": "better-card-manager",
   "title": "Better Card Manager",
   "description": "A friendlier way to use Foundry card decks: a resizable hand dock for every user, one-click draws, animated reveals with the card text (optionally picking a card from a face-down spread), card activation, a GM manager window, and a card table layer where cards, decks and discard piles can be moved, rotated, flipped, drawn from and dropped onto.",
-  "version": "1.5.2",
+  "version": "1.6.0",
   "authors": [
     {
       "name": "Fjorgrin",
@@ -11,7 +11,7 @@
   ],
   "url": "https://github.com/Fjorgrin/better-card-manager",
   "manifest": "https://github.com/Fjorgrin/better-card-manager/releases/latest/download/module.json",
-  "download": "https://github.com/Fjorgrin/better-card-manager/releases/download/1.5.2/module.zip",
+  "download": "https://github.com/Fjorgrin/better-card-manager/releases/download/1.6.0/module.zip",
   "bugs": "https://github.com/Fjorgrin/better-card-manager/issues",
   "readme": "https://github.com/Fjorgrin/better-card-manager/blob/main/README.md",
   "changelog": "https://github.com/Fjorgrin/better-card-manager/blob/main/CHANGELOG.md",

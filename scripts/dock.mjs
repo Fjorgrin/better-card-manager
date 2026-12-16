@@ -444,10 +444,9 @@ export class HandDock {
       {icon: "fa-solid fa-bolt-lightning", label: t("Menu.ActivateDiscard"), visible: hasDeck,
         onClick: () => api.activateCard(card, {then: "discard"})},
       "-",
-      {icon: "fa-solid fa-table", label: t("Menu.PlayToTable"), visible: canTable,
-        onClick: () => api.placeOnTable(card)},
-      {icon: "fa-solid fa-eye-slash", label: t("Menu.PlayFaceDown"), visible: canTable,
-        onClick: () => api.placeOnTable(card, {faceDown: true})},
+      ...api.tableChoices(getSetting("playFaceDown") ? "Menu.PlayFaceUp" : "Menu.PlayToTable", "Menu.PlayFaceDown")
+        .map(c => ({icon: c.icon, label: c.label, visible: canTable,
+          onClick: () => api.placeOnTable(card, {faceDown: c.faceDown})})),
       {icon: "fa-solid fa-bullhorn", label: t("Menu.ShowEveryone"),
         onClick: () => api.showToEveryone(card)},
       "-",
