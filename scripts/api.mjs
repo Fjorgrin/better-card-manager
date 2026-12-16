@@ -35,36 +35,72 @@ export function viewCenter() {
  * @param {object} [options]
  * @param {number} [options.count=1]
  */
-export async function drawFromDeck(deck, hand, {count = 1} = {}) {
+export async function drawFromDeck(deck, hand, {count = 1, forced = false} = {}) {
   if ( !deck ) return ui.notifications.warn(t("Notify.ChooseDeck"));
   const settings = S.deckSettings(deck);
-  if ( settings.mode === "reveal" ) return revealDraw(deck, hand);
-  if ( !hand ) return ui.notifications.warn(t("Notify.NoHand"));
-  return request("draw", {deckId: deck.id, handId: hand.id, count});
+  if ( settings.mode === "reveal" ) return revealDraw(deck, hand, {forced});
+  if ( !hand && !forced ) return ui.notifications.warn(t("Notify.NoHand"));
+  return request("draw", {deckId: deck.id, handId: hand?.id ?? null, count, forced});
 }
 
-/** Draw a single card with the reveal animation, optionally letting the user pick it from a spread. */
-export async function revealDraw(deck, hand) {
+/**
+ * Draw a single card with the reveal animation, optionally letting the user pick it from a spread.
+ * @param {Cards} deck
+ * @param {Cards|null} hand
+ * @param {object} [options]
+ * @param {boolean} [options.forced=false]  A GM made this user draw: the spread cannot be cancelled.
+ */
+export async function revealDraw(deck, hand, {forced = false} = {}) {
   const settings = S.deckSettings(deck);
   let cardId = null;
   if ( settings.drawStyle === "pick" ) {
     if ( !deck.availableCards.length ) {
-      const refill = await request("refill", {deckId: deck.id});
+      const refill = await request("refill", {deckId: deck.id, forced});
       if ( !refill ) return null;
     }
-    cardId = await pickCard(deck, settings.pickCount);
+    cardId = await pickCard(deck, settings.pickCount, {cancellable: !forced});
     if ( !cardId ) return null;
   }
   const center = canvas.ready ? viewCenter() : {x: null, y: null};
   const result = await request("revealDraw", {
     deckId: deck.id, cardId, handId: hand?.id ?? null,
-    sceneId: canvas.scene?.id ?? null, x: center.x, y: center.y
+    sceneId: canvas.scene?.id ?? null, x: center.x, y: center.y, forced
   });
   if ( !result ) return null;
   const payload = {...result, by: game.user.name, gmOnly: !settings.revealToAll, kind: "draw"};
   broadcast("reveal", payload);
   await playReveal(payload, {fromPick: !!cardId, kind: "draw"});
   return result;
+}
+
+/**
+ * GM: make a connected player draw from a deck. Their client draws as if they had clicked Draw (the spread, the
+ * reveal, where the card goes), even when the deck is hidden from players: the GM authorises this one draw.
+ * @param {Cards} deck
+ * @param {User} user
+ */
+export async function forceDraw(deck, user) {
+  if ( !game.user.isGM || !deck ) return null;
+  if ( !user?.active ) return ui.notifications.warn(t("Notify.PlayerOffline", {user: user?.name ?? "?"}));
+  const granted = await request("grantDraw", {deckId: deck.id, userId: user.id});
+  if ( !granted ) return null;
+  broadcast("forceDraw", {deckId: deck.id, userId: user.id});
+  ui.notifications.info(t("Notify.ForceDrawSent", {user: user.name, deck: deck.name}));
+  return granted;
+}
+
+/**
+ * The GM made this user draw: draw as if Draw had been clicked.
+ * @param {{deckId: string, userId: string}} data
+ * @param {User} sender
+ */
+export async function onForcedDraw(data, sender) {
+  if ( !sender?.isGM || (data?.userId !== game.user.id) ) return;
+  const deck = game.cards.get(data.deckId);
+  if ( deck?.type !== "deck" ) return;
+  ui.notifications.info(t("Notify.ForcedDraw", {gm: sender.name, deck: deck.name}));
+  const hand = registry.dock?.hand ?? S.findHand(game.user.id);
+  return drawFromDeck(deck, hand, {forced: true});
 }
 
 /* -------------------------------------------- */

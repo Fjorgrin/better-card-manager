@@ -350,6 +350,8 @@ export class CardTableLayer extends InteractionLayer {
           onClick: () => api.request("shuffle", {deckId: stack.id})},
         {icon: "fa-solid fa-share-nodes", label: t("Menu.Deal"), visible: isGM,
           onClick: () => registry.dealDialog?.(stack)},
+        {icon: "fa-solid fa-hand-point-right", label: t("Menu.ForceDraw"), visible: isGM && !!top,
+          onClick: () => registry.forceDrawDialog?.(stack)},
         {icon: "fa-solid fa-gear", label: t("Manager.DeckSettings"), visible: isGM,
           onClick: () => registry.openDeckSettings?.(stack)},
         {icon: "fa-solid fa-trash-can-arrow-up", label: t("Menu.PlaceDiscard"), visible: isGM,

@@ -22,6 +22,7 @@ export class BCMManager extends ApplicationV2 {
       newDeck: BCMManager.#onNewDeck,
       deckDraw: BCMManager.#onDeckDraw,
       deckDeal: BCMManager.#onDeckDeal,
+      deckForce: BCMManager.#onDeckForce,
       deckToTable: BCMManager.#onDeckToTable,
       deckShuffle: BCMManager.#onDeckShuffle,
       deckReset: BCMManager.#onDeckReset,
@@ -60,6 +61,7 @@ export class BCMManager extends ApplicationV2 {
           <button type="button" data-action="deckToTable" data-tooltip="${t("Manager.PutOnTable")}" ${canvas.ready ? "" : "disabled"}><i class="fa-solid fa-table-cells-large"></i></button>
           <button type="button" data-action="deckDraw" data-tooltip="${t("Manager.DrawToMyHand")}"><i class="fa-solid fa-hand-holding"></i></button>
           <button type="button" data-action="deckDeal" data-tooltip="${t("Manager.Deal")}"><i class="fa-solid fa-share-nodes"></i></button>
+          <button type="button" data-action="deckForce" data-tooltip="${t("Manager.ForceDraw")}"><i class="fa-solid fa-hand-point-right"></i></button>
           <button type="button" data-action="deckShuffle" data-tooltip="${t("Manager.Shuffle")}"><i class="fa-solid fa-shuffle"></i></button>
           <button type="button" data-action="deckReset" data-tooltip="${t("Manager.Reset")}"><i class="fa-solid fa-rotate"></i></button>
           <button type="button" data-action="deckSettings" data-tooltip="${t("Manager.DeckSettings")}"><i class="fa-solid fa-gear"></i></button>
@@ -190,6 +192,11 @@ export class BCMManager extends ApplicationV2 {
     if ( deck ) return dealDialog(deck);
   }
 
+  static async #onDeckForce(event, target) {
+    const deck = BCMManager.#deck(target);
+    if ( deck ) return forceDrawDialog(deck);
+  }
+
   static async #onDeckToTable(event, target) {
     const deck = BCMManager.#deck(target);
     if ( deck ) return api.placeDeckWithDiscard(deck);
@@ -258,6 +265,30 @@ export async function dealDialog(deck) {
 /* -------------------------------------------- */
 /*  Deck settings dialog                        */
 /* -------------------------------------------- */
+
+/**
+ * GM: choose a connected player and make them draw from a deck.
+ * @param {Cards} deck
+ */
+export async function forceDrawDialog(deck) {
+  const players = game.users.filter(u => !u.isGM && u.active).sort((a, b) => a.name.localeCompare(b.name));
+  if ( !players.length ) return ui.notifications.warn(t("Dialog.NoOnlinePlayers"));
+  const options = players.map(u => `<option value="${u.id}">${esc(u.name)}</option>`).join("");
+  const userId = await DialogV2.prompt({
+    window: {title: t("Dialog.ForceDrawTitle", {deck: deck.name})},
+    position: {width: 440},
+    content: `<div class="form-group"><label>${t("Dialog.ForceDrawPlayer")}</label>
+        <select name="userId">${options}</select></div>
+      <p class="hint">${t("Dialog.ForceDrawHint")}</p>`,
+    ok: {
+      label: t("Dialog.ForceDrawButton"),
+      icon: "fa-solid fa-hand-point-right",
+      callback: (event, button) => button.form.elements.userId.value
+    },
+    rejectClose: false
+  });
+  if ( userId ) return api.forceDraw(deck, game.users.get(userId));
+}
 
 function option(value, current, label) {
   return `<option value="${value}" ${value === current ? "selected" : ""}>${label}</option>`;

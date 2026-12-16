@@ -60,7 +60,8 @@
       "ShuffleBack": "Shuffle back into its deck",
       "CardsCount": "{count} cards",
       "DeckHint": "Drag: take the top card · Shift+drag: move · Double-click: draw",
-      "PileHint": "Drag: take the top card · Shift+drag: move · Drop cards here to add them"
+      "PileHint": "Drag: take the top card · Shift+drag: move · Drop cards here to add them",
+      "ForceDraw": "Make a player draw…"
     },
     "Reveal": {
       "DrawnBy": "Drawn by {name}",
@@ -99,7 +100,8 @@
       "PutOnTable": "Put on the table, with its discard pile",
       "DragHint": "Drag onto the scene to put this deck on the table",
       "OnlyPlayers": "only {names}",
-      "ReversedChance": "{chance}% reversed"
+      "ReversedChance": "{chance}% reversed",
+      "ForceDraw": "Make a player draw"
     },
     "Dialog": {
       "ClearTitle": "Clear the table",
@@ -122,7 +124,12 @@
       "DeckNameDefault": "New Deck",
       "Folder": "Image folder",
       "BackImage": "Card back image",
-      "BackHint": "If the back image is inside the same folder, it is not turned into a card."
+      "BackHint": "If the back image is inside the same folder, it is not turned into a card.",
+      "ForceDrawTitle": "{deck}: make a player draw",
+      "ForceDrawPlayer": "Player",
+      "ForceDrawHint": "The player draws on their own screen, as if they had clicked Draw: they choose from the spread if the deck uses one (and cannot cancel it), and the card goes where the deck behaviour says. This works even if the deck is hidden from players. Only connected players are listed.",
+      "ForceDrawButton": "Make them draw",
+      "NoOnlinePlayers": "No player is connected."
     },
     "Settings": {
       "AutoCreateHands": {
@@ -228,7 +235,10 @@
       "NoImages": "No images found in {folder}.",
       "DeckCreated": "Deck \"{deck}\" created with {count} cards.",
       "WrongDeck": "Only cards of {deck} can go back into it.",
-      "HandOnTable": "Hands cannot be put on the table: drag a deck or a pile."
+      "HandOnTable": "Hands cannot be put on the table: drag a deck or a pile.",
+      "ForceDrawSent": "{user} is drawing from {deck}.",
+      "ForcedDraw": "{gm} makes you draw from {deck}.",
+      "PlayerOffline": "{user} is not connected."
     },
     "Error": {
       "NoGM": "A GM must be connected to do this.",

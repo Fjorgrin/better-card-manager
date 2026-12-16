@@ -138,9 +138,11 @@ export async function playReveal(data, {fromPick = false, kind = "draw"} = {}) {
  * Show a spread of face-down cards taken at random from the deck and let the user choose one.
  * @param {Cards} deck
  * @param {number} count   How many cards to spread.
+ * @param {object} [options]
+ * @param {boolean} [options.cancellable=true]  False when a GM made the user draw: a card must be chosen.
  * @returns {Promise<string|null>} The chosen card id, or null if cancelled.
  */
-export function pickCard(deck, count = 5) {
+export function pickCard(deck, count = 5, {cancellable = true} = {}) {
   const available = deck.availableCards;
   if ( !available.length ) return Promise.resolve(null);
   const sample = shuffled(available).slice(0, Math.clamp(Number(count) || 5, 1, 13));
@@ -157,7 +159,7 @@ export function pickCard(deck, count = 5) {
     el.innerHTML = `
       <h2 class="bcm-picker-title">${esc(t("Reveal.PickTitle", {deck: deck.name}))}</h2>
       <div class="bcm-picker-spread" style="--n:${n}">${cards}</div>
-      <button type="button" class="bcm-picker-cancel">${t("Reveal.Cancel")}</button>`;
+      ${cancellable ? `<button type="button" class="bcm-picker-cancel">${t("Reveal.Cancel")}</button>` : ""}`;
     document.body.append(el);
 
     hideTooltips();
@@ -178,8 +180,9 @@ export function pickCard(deck, count = 5) {
       btn.classList.add("chosen");
       finish(btn.dataset.cardId);
     }));
-    el.querySelector(".bcm-picker-cancel").addEventListener("click", () => finish(null));
-    releaseEscape = captureEscape(() => finish(null));
+    el.querySelector(".bcm-picker-cancel")?.addEventListener("click", () => finish(null));
+    // Escape is still captured when the spread cannot be cancelled, so it does not open Foundry's menu behind it
+    releaseEscape = captureEscape(() => cancellable && finish(null));
     requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add("play")));
   });
 }

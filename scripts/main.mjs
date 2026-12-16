@@ -5,7 +5,7 @@ import * as S from "./stacks.mjs";
 import * as api from "./api.mjs";
 import { CardTableLayer } from "./table-layer.mjs";
 import { HandDock } from "./dock.mjs";
-import { BCMManager, openDeckSettings, createDeckFromFolderDialog, dealDialog } from "./manager.mjs";
+import { BCMManager, openDeckSettings, createDeckFromFolderDialog, dealDialog, forceDrawDialog } from "./manager.mjs";
 import { playReveal } from "./reveal.mjs";
 import { registerSeatHooks, applySeatView } from "./seats.mjs";
 
@@ -22,6 +22,7 @@ Hooks.once("init", () => {
 
   registry.openDeckSettings = openDeckSettings;
   registry.dealDialog = dealDialog;
+  registry.forceDrawDialog = forceDrawDialog;
   registry.openManager = () => {
     const existing = foundry.applications.instances.get("bcm-manager");
     if ( existing ) return existing.render({force: true});
@@ -195,6 +196,7 @@ function registerKeybindings() {
 Hooks.once("ready", async () => {
   initSocket();
   for ( const [name, fn] of Object.entries(handlers) ) registerHandler(name, fn);
+  registerBroadcast("forceDraw", (data, sender) => api.onForcedDraw(data, sender));
   registerBroadcast("reveal", data => {
     if ( data?.gmOnly && !game.user.isGM ) return;
     playReveal(data, {kind: data?.kind ?? "draw"});

@@ -100,6 +100,45 @@ function placedAngle(user, scene, reversed = false) {
   return (cardAngleFor(user, scene) + (reversed ? 180 : 0)) % 360;
 }
 
+/**
+ * Draws a GM made a player do ("Make a player draw"): one authorisation per draw, kept by the GM who executes the
+ * requests, so the player can draw once from that deck even if it is hidden from players.
+ * @type {Map<string, {count: number, expires: number}>}
+ */
+const grants = new Map();
+const GRANT_MS = 10 * 60 * 1000;
+
+function grantKey(user, deck) {
+  return `${user.id}.${deck.id}`;
+}
+
+function hasGrant(user, deck) {
+  const grant = grants.get(grantKey(user, deck));
+  if ( !grant ) return false;
+  if ( grant.expires < Date.now() ) {
+    grants.delete(grantKey(user, deck));
+    return false;
+  }
+  return grant.count > 0;
+}
+
+function useGrant(user, deck) {
+  const key = grantKey(user, deck);
+  const grant = grants.get(key);
+  if ( !grant ) return;
+  if ( --grant.count <= 0 ) grants.delete(key);
+}
+
+/**
+ * Can this user draw from this deck? Either the deck allows it, or a GM made them draw (forced) and authorised it.
+ * @param {Cards} deck
+ * @param {User} user
+ * @param {boolean} forced
+ */
+function canDraw(deck, user, forced) {
+  return S.canUserDraw(deck, user) || (!!forced && hasGrant(user, deck));
+}
+
 /** A card name for chat messages, marked when the card is reversed. */
 function chatName(name, reversed) {
   return reversed ? t("Chat.ReversedCard", {card: esc(name)}) : esc(name);
@@ -163,35 +202,36 @@ function tableFlags(data) {
 export const handlers = {
 
   /** Draw cards from a deck into a hand. */
-  async draw({deckId, handId, count = 1, cardIds = null}, user) {
+  async draw({deckId, handId, count = 1, cardIds = null, forced = false}, user) {
     const deck = getDeck(deckId);
     const settings = S.deckSettings(deck);
-    if ( !S.canUserDraw(deck, user) ) fail("Error.NoDrawPermission");
-    const hand = game.cards.get(handId);
+    if ( !canDraw(deck, user, forced) ) fail("Error.NoDrawPermission");
+    const hand = game.cards.get(handId) ?? (forced ? await S.ensureHand(user) : null);
     if ( hand?.type !== "hand" ) fail("Error.NoHand");
     if ( !user.isGM && !hand.testUserPermission(user, "OWNER") ) fail("Error.NotYourHand");
     count = Math.max(1, Math.floor(Number(count) || 1));
     await refillIfNeeded(deck, cardIds?.length || count, settings, user);
     const ids = pickIds(deck, count, cardIds);
     await deck.pass(hand, ids, {action: "draw", chatNotification: false, updateData: {face: 0}});
+    if ( forced ) useGrant(user, deck);
     await chat(user, t("Chat.Drew", {user: esc(user.name), count: ids.length, deck: esc(deck.name)}));
     return {ids};
   },
 
   /** Make sure a deck has cards to draw, using its discard pile if needed. */
-  async refill({deckId}, user) {
+  async refill({deckId, forced = false}, user) {
     const deck = getDeck(deckId);
     const settings = S.deckSettings(deck);
-    if ( !S.canUserDraw(deck, user) ) fail("Error.NoDrawPermission");
+    if ( !canDraw(deck, user, forced) ) fail("Error.NoDrawPermission");
     await refillIfNeeded(deck, 1, settings, user);
     return {available: deck.availableCards.length};
   },
 
   /** Draw one card for a reveal, then send it where the deck settings say. */
-  async revealDraw({deckId, cardId = null, handId = null, sceneId = null, x = null, y = null}, user) {
+  async revealDraw({deckId, cardId = null, handId = null, sceneId = null, x = null, y = null, forced = false}, user) {
     const deck = getDeck(deckId);
     const settings = S.deckSettings(deck);
-    if ( !S.canUserDraw(deck, user) ) fail("Error.NoDrawPermission");
+    if ( !canDraw(deck, user, forced) ) fail("Error.NoDrawPermission");
     await refillIfNeeded(deck, 1, settings, user);
     const [id] = pickIds(deck, 1, cardId ? [cardId] : null);
     const card = deck.cards.get(id);
@@ -225,6 +265,7 @@ export const handlers = {
         await deck.shuffle({chatNotification: false});
         break;
     }
+    if ( forced ) useGrant(user, deck);
     await chat(user, t("Chat.Revealed", {user: esc(user.name), card: chatName(display.name, reversed), deck: esc(deck.name)})
       + cardChatHTML({...display, reversed}));
     return {...display, target, reversed};
@@ -461,6 +502,19 @@ export const handlers = {
     await deck.recall({chatNotification: false});
     await deck.shuffle({chatNotification: false});
     await chat(user, t("Chat.Reset", {deck: esc(deck.name)}));
+    return {ok: true};
+  },
+
+  /** GM: authorise one draw of a player from a deck (see "Make a player draw"). */
+  async grantDraw({deckId, userId}, user) {
+    if ( !user.isGM ) fail("Error.GMOnly");
+    const deck = getDeck(deckId);
+    const target = game.users.get(userId);
+    if ( !target ) fail("Error.NoPermission");
+    const key = grantKey(target, deck);
+    const grant = grants.get(key);
+    const count = (grant && (grant.expires >= Date.now())) ? grant.count + 1 : 1;
+    grants.set(key, {count, expires: Date.now() + GRANT_MS});
     return {ok: true};
   },
 

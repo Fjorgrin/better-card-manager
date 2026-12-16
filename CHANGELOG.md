@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.5.0
+
+- Make a player draw: the GM chooses a connected player from a deck's row in the card manager or from the deck's menu on the table. The player's screen shows the draw as if they had clicked Draw (the spread to pick from, which cannot be cancelled, then the reveal), and the card goes where the deck behaviour says. It also works for decks hidden from players: the GM authorises that single draw.
+
 ## 1.4.1
 
 - The hand dock resizes like a window: its top-left corner stays in place while the bottom-right corner follows the pointer (right/left: width, down/up: card size). It no longer grows on both sides at once.
