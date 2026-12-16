@@ -5,8 +5,9 @@ import { openMenu } from "./menu.mjs";
 import { showZoom, hidePreview } from "./reveal.mjs";
 
 /**
- * The hand dock: a bar above the hotbar showing the user's hand as a fan of cards,
- * with a deck selector and a one-click Draw button.
+ * The hand dock: a panel showing the user's hand as a fan of cards, with a deck selector and a one-click Draw button.
+ * It starts docked above the hotbar. Moving it (drag its bar) or resizing it (drag its bottom-right corner) turns it
+ * into a floating panel placed by its top-left corner, like a window; double-clicking its bar docks it again.
  */
 export class HandDock {
   constructor() {
@@ -14,6 +15,12 @@ export class HandDock {
     this.element = null;
     this.known = new Map(); // handId -> Set of card ids already shown
     this.render = foundry.utils.debounce(this._render.bind(this), 60);
+    window.addEventListener("resize", foundry.utils.debounce(() => this.element && this.render(), 150));
+  }
+
+  /** Is the dock a floating panel (placed by its top-left corner) rather than docked above the hotbar? */
+  static isFloating(state) {
+    return Number.isFinite(state?.left) && Number.isFinite(state?.top);
   }
 
   /* -------------------------------------------- */
@@ -62,16 +69,20 @@ export class HandDock {
       this.element = null;
       return;
     }
-    const parent = document.getElementById("ui-bottom");
+    const state = this.state;
+    const floating = HandDock.isFloating(state);
+    const parent = document.getElementById(floating ? "interface" : "ui-bottom");
     if ( !parent ) return;
     if ( !this.element ) {
       this.element = document.createElement("section");
       this.element.id = "bcm-dock";
       this.#activateListeners(this.element);
     }
-    if ( this.element.parentElement !== parent ) parent.prepend(this.element);
-
-    const state = this.state;
+    if ( this.element.parentElement !== parent ) {
+      if ( floating ) parent.append(this.element);
+      else parent.prepend(this.element);
+    }
+    this.element.classList.toggle("floating", floating);
     const hands = this.hands;
     const hand = this.hand;
     const decks = this.decks;
@@ -86,7 +97,7 @@ export class HandDock {
     this.element.classList.toggle("collapsed", !!state.collapsed);
     this.element.style.setProperty("--bcm-card-height", `${Number(getSetting("dockCardHeight")) || 130}px`);
     this.element.style.width = state.width ? `${state.width}px` : "";
-    this.element.style.maxWidth = state.width ? "96vw" : "";
+    this.element.style.maxWidth = state.width ? (floating ? "none" : "96vw") : "";
 
     // Header
     const handControl = (hands.length > 1)
@@ -142,6 +153,24 @@ export class HandDock {
       </header>
       <div class="bcm-resize" role="separator" aria-label="${t("Dock.Resize")}"></div>
       <div class="bcm-dock-cards">${cardsHTML}${empty ? `<div class="bcm-dock-empty">${empty}</div>` : ""}</div>`;
+    this.#place(floating ? state : null);
+  }
+
+  /**
+   * Position a floating dock, kept inside the interface (the window may have been resized since it was saved).
+   * @param {{left: number, top: number}|null} position  Null for a docked dock.
+   */
+  #place(position) {
+    const el = this.element;
+    if ( !position ) {
+      el.style.left = el.style.top = "";
+      return;
+    }
+    const container = el.parentElement;
+    const maxLeft = Math.max(0, container.clientWidth - el.offsetWidth);
+    const maxTop = Math.max(0, container.clientHeight - el.offsetHeight);
+    el.style.left = `${Math.round(Math.clamp(position.left, 0, maxLeft))}px`;
+    el.style.top = `${Math.round(Math.clamp(position.top, 0, maxTop))}px`;
   }
 
   /* -------------------------------------------- */
@@ -162,10 +191,37 @@ export class HandDock {
   static MAX_CARD_HEIGHT = 400;
   static DEFAULT_CARD_HEIGHT = 130;
 
+  /** Interface pixels per screen pixel (the UI scale setting can zoom the interface). */
+  #scale() {
+    const el = this.element;
+    if ( !el?.offsetWidth ) return 1;
+    return (el.getBoundingClientRect().width / el.offsetWidth) || 1;
+  }
+
   /**
-   * Drag the bottom-right corner handle: right/left changes the width (the dock stays centred, so it grows on both
-   * sides), up/down changes the card height. The dock is anchored at the bottom of the screen, so it grows upwards
-   * and its top edge follows the pointer.
+   * Turn a docked dock into a floating panel at the same place on screen.
+   * @returns {{left: number, top: number}}  Its position in the interface, in CSS pixels.
+   */
+  #detach() {
+    const el = this.element;
+    const iface = document.getElementById("interface");
+    const scale = this.#scale();
+    const rect = el.getBoundingClientRect();
+    const frame = iface.getBoundingClientRect();
+    const position = {left: (rect.left - frame.left) / scale, top: (rect.top - frame.top) / scale};
+    if ( !el.classList.contains("floating") ) {
+      el.style.width = `${el.offsetWidth}px`;
+      el.classList.add("floating");
+      iface.append(el);
+      el.style.left = `${position.left}px`;
+      el.style.top = `${position.top}px`;
+    }
+    return position;
+  }
+
+  /**
+   * Drag the bottom-right corner handle, like a window: the top-left corner stays where it is, the right edge follows
+   * the pointer (width) and the bottom edge follows the pointer (card size).
    * @param {PointerEvent} event
    */
   #onResizeStart(event) {
@@ -174,30 +230,39 @@ export class HandDock {
     event.stopPropagation();
     game.tooltip?.deactivate?.();
     const el = this.element;
-    const start = {
-      x: event.clientX,
-      y: event.clientY,
-      width: el.getBoundingClientRect().width,
-      height: Number(getSetting("dockCardHeight")) || HandDock.DEFAULT_CARD_HEIGHT
-    };
+    const scale = this.#scale();
+    const position = this.#detach();
+    const container = el.parentElement;
+    const startCard = Number(getSetting("dockCardHeight")) || HandDock.DEFAULT_CARD_HEIGHT;
+
+    // How much the dock grows for each pixel of card height (padding and the fan arc scale with the cards)
+    const startHeight = el.offsetHeight;
+    el.style.setProperty("--bcm-card-height", `${startCard + 20}px`);
+    const growth = Math.max(0.5, (el.offsetHeight - startHeight) / 20);
+    el.style.setProperty("--bcm-card-height", `${startCard}px`);
+
+    const start = {x: event.clientX, y: event.clientY, width: el.offsetWidth};
+    const maxWidth = Math.max(HandDock.MIN_WIDTH, container.clientWidth - position.left - 4);
+    const room = container.clientHeight - position.top - startHeight - 4;
+    const maxCard = Math.max(startCard, Math.min(HandDock.MAX_CARD_HEIGHT, startCard + (room / growth)));
     let width = start.width;
-    let height = start.height;
+    let card = startCard;
     el.classList.add("resizing");
 
     const onMove = ev => {
-      width = Math.clamp(start.width + ((ev.clientX - start.x) * 2), HandDock.MIN_WIDTH, window.innerWidth * 0.96);
-      const maxHeight = Math.min(HandDock.MAX_CARD_HEIGHT, window.innerHeight * 0.6);
-      height = Math.round(Math.clamp(start.height - (ev.clientY - start.y), HandDock.MIN_CARD_HEIGHT, maxHeight));
+      width = Math.clamp(start.width + ((ev.clientX - start.x) / scale), HandDock.MIN_WIDTH, maxWidth);
+      card = Math.round(Math.clamp(startCard + ((ev.clientY - start.y) / scale / growth),
+        HandDock.MIN_CARD_HEIGHT, maxCard));
       el.style.width = `${Math.round(width)}px`;
-      el.style.maxWidth = "96vw";
-      el.style.setProperty("--bcm-card-height", `${height}px`);
+      el.style.maxWidth = "none";
+      el.style.setProperty("--bcm-card-height", `${card}px`);
     };
     const onUp = async () => {
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("pointerup", onUp);
       el.classList.remove("resizing");
-      await game.settings.set(MODULE_ID, "dockCardHeight", height);
-      await this.setState({width: Math.round(width)});
+      await game.settings.set(MODULE_ID, "dockCardHeight", card);
+      await this.setState({width: Math.round(width), left: Math.round(position.left), top: Math.round(position.top)});
     };
     window.addEventListener("pointermove", onMove);
     window.addEventListener("pointerup", onUp);
@@ -211,12 +276,63 @@ export class HandDock {
     await this.setState({width: null});
   }
 
+  /**
+   * Drag the bar (outside its buttons and menus) to move the dock anywhere on screen.
+   * @param {PointerEvent} event
+   */
+  #onMoveStart(event) {
+    if ( event.button !== 0 ) return;
+    if ( event.target.closest("button, select, input, a, label, [data-action], [data-field]") ) return;
+    const el = this.element;
+    const scale = this.#scale();
+    const startX = event.clientX;
+    const startY = event.clientY;
+    let origin = null;
+    let position = null;
+
+    const onMove = ev => {
+      const dx = (ev.clientX - startX) / scale;
+      const dy = (ev.clientY - startY) / scale;
+      if ( !origin ) {
+        if ( Math.hypot(dx, dy) < 4 ) return; // a click, not a drag
+        game.tooltip?.deactivate?.();
+        origin = this.#detach();
+        el.classList.add("moving");
+      }
+      const container = el.parentElement;
+      position = {
+        left: Math.clamp(origin.left + dx, 0, Math.max(0, container.clientWidth - el.offsetWidth)),
+        top: Math.clamp(origin.top + dy, 0, Math.max(0, container.clientHeight - el.offsetHeight))
+      };
+      el.style.left = `${Math.round(position.left)}px`;
+      el.style.top = `${Math.round(position.top)}px`;
+    };
+    const onUp = async () => {
+      window.removeEventListener("pointermove", onMove);
+      window.removeEventListener("pointerup", onUp);
+      if ( !position ) return;
+      el.classList.remove("moving");
+      await this.setState({left: Math.round(position.left), top: Math.round(position.top), width: el.offsetWidth});
+    };
+    window.addEventListener("pointermove", onMove);
+    window.addEventListener("pointerup", onUp);
+  }
+
+  /** Double-click on the bar: dock it again above the hotbar. */
+  async #onDockReset(event) {
+    if ( event.target.closest("button, select, input, a, label, [data-action], [data-field]") ) return;
+    event.preventDefault();
+    await this.setState({left: null, top: null});
+  }
+
   #activateListeners(root) {
     root.addEventListener("pointerdown", event => {
       if ( event.target.closest(".bcm-resize") ) this.#onResizeStart(event);
+      else if ( event.target.closest(".bcm-dock-bar") ) this.#onMoveStart(event);
     });
     root.addEventListener("dblclick", event => {
       if ( event.target.closest(".bcm-resize") ) this.#onResizeReset(event);
+      else if ( event.target.closest(".bcm-dock-bar") ) this.#onDockReset(event);
     });
 
     root.addEventListener("click", event => {

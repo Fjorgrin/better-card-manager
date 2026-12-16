@@ -41,7 +41,7 @@
   height: 11px;
   background: transparent url("../../../ui/resize-handle.webp") no-repeat center / contain;
   filter: invert(1);
-  cursor: nesw-resize;
+  cursor: nwse-resize;
   touch-action: none;
 }
 
@@ -52,7 +52,21 @@
 #bcm-dock.resizing,
 #bcm-dock.resizing * {
   user-select: none;
-  cursor: nesw-resize !important;
+  cursor: nwse-resize !important;
+}
+
+/* Floating: placed by its top-left corner anywhere on screen (moved or resized by the user) */
+#bcm-dock.floating {
+  position: absolute;
+  z-index: 30;
+  align-self: auto;
+  margin: 0;
+}
+
+#bcm-dock.moving,
+#bcm-dock.moving * {
+  user-select: none;
+  cursor: grabbing !important;
 }
 
 #bcm-dock.resizing .bcm-dock-card {
@@ -70,6 +84,12 @@
   gap: 6px;
   padding: 4px 6px;
   border-bottom: 1px solid var(--bcm-border);
+  cursor: grab;
+  touch-action: none;
+}
+
+#bcm-dock .bcm-dock-bar :is(button, select) {
+  cursor: pointer;
 }
 
 #bcm-dock.collapsed .bcm-dock-bar {

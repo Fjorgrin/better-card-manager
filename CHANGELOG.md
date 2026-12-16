@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.4.1
+
+- The hand dock resizes like a window: its top-left corner stays in place while the bottom-right corner follows the pointer (right/left: width, down/up: card size). It no longer grows on both sides at once.
+- Drag the hand dock's bar to move it anywhere on screen; double-click the bar to put it back above the macro bar.
+
 ## 1.4.0
 
 - Reversed cards, for tarot readings: in Deck behaviour, set the chance (in %) that a card drawn from the deck straight onto the table lands upside down for who drew it. Reversed cards are marked "Reversed" in the reveal, the zoom view, the hover preview and the chat message.
