@@ -4,6 +4,7 @@ export const SOCKET_NAME = `module.${MODULE_ID}`;
 /** Default per-deck behaviour, stored in flags.bcm.settings of each deck. */
 export const DECK_DEFAULTS = Object.freeze({
   playersCanDraw: true,
+  allowedUsers: [],      // empty: every player; otherwise only these user ids
   mode: "hand",          // "hand" | "reveal"
   drawStyle: "top",      // "top" | "pick"
   pickCount: 5,

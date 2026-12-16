@@ -44,7 +44,9 @@ export class BCMManager extends ApplicationV2 {
       const mode = [
         s.mode === "reveal" ? t("Settings.Deck.ModeReveal") : t("Settings.Deck.ModeHand"),
         (s.mode === "reveal") && (s.drawStyle === "pick") ? t("Settings.Deck.StylePick") : null,
-        s.playersCanDraw ? null : t("Manager.GMOnlyDraw")
+        !s.playersCanDraw ? t("Manager.GMOnlyDraw")
+          : (s.allowedUsers?.length ? t("Manager.OnlyPlayers", {names: s.allowedUsers
+            .map(id => game.users.get(id)?.name).filter(Boolean).join(", ")}) : null)
       ].filter(Boolean).join(" · ");
       return `<li class="bcm-mgr-row bcm-draggable" data-deck-id="${deck.id}" draggable="true" data-tooltip="${t("Manager.DragHint")}" data-tooltip-direction="LEFT">
         <img class="bcm-mgr-thumb" src="${esc(deck.img || "icons/svg/card-hand.svg")}" alt="" draggable="false">
@@ -235,12 +237,22 @@ function option(value, current, label) {
 
 export async function openDeckSettings(deck) {
   const s = S.deckSettings(deck);
+  const players = game.users.filter(u => !u.isGM).sort((a, b) => a.name.localeCompare(b.name));
+  const allowed = new Set(s.allowedUsers ?? []);
+  const playerChecks = players.map(u => `<label class="bcm-check">
+      <input type="checkbox" name="allow_${u.id}" ${allowed.has(u.id) ? "checked" : ""}> ${esc(u.name)}</label>`).join("")
+    || `<p class="hint">${t("Dialog.NoPlayers")}</p>`;
   const content = `
     <p class="hint">${t("Settings.Deck.Intro")}</p>
     <div class="form-group">
       <label>${t("Settings.Deck.PlayersCanDraw")}</label>
       <input type="checkbox" name="playersCanDraw" ${s.playersCanDraw ? "checked" : ""}>
     </div>
+    <fieldset class="bcm-who-can-draw" ${s.playersCanDraw ? "" : "disabled"}>
+      <legend>${t("Settings.Deck.WhoCanDraw")}</legend>
+      <div class="bcm-check-list">${playerChecks}</div>
+      <p class="hint">${t("Settings.Deck.WhoCanDrawHint")}</p>
+    </fieldset>
     <div class="form-group">
       <label>${t("Settings.Deck.Mode")}</label>
       <select name="mode">
@@ -285,6 +297,13 @@ export async function openDeckSettings(deck) {
     window: {title: t("Settings.Deck.Title", {deck: deck.name})},
     position: {width: 480},
     content,
+    render: (event, dialog) => {
+      // The player list only matters when players can draw
+      const form = dialog.element.querySelector("form") ?? dialog.element;
+      const toggle = form.querySelector("[name=playersCanDraw]");
+      const fieldset = form.querySelector(".bcm-who-can-draw");
+      toggle?.addEventListener("change", () => fieldset.disabled = !toggle.checked);
+    },
     ok: {
       label: t("Dialog.Save"),
       icon: "fa-solid fa-floppy-disk",
@@ -292,6 +311,7 @@ export async function openDeckSettings(deck) {
         const f = button.form.elements;
         return {
           playersCanDraw: f.playersCanDraw.checked,
+          allowedUsers: players.filter(u => f[`allow_${u.id}`]?.checked).map(u => u.id),
           mode: f.mode.value,
           drawStyle: f.drawStyle.value,
           pickCount: Math.clamp(Number(f.pickCount.value) || 5, 1, 13),

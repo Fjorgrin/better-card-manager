@@ -96,7 +96,8 @@
       "TableTools": "Table tools",
       "TableClear": "Clear the table",
       "PutOnTable": "Put on the table, with its discard pile",
-      "DragHint": "Drag onto the scene to put this deck on the table"
+      "DragHint": "Drag onto the scene to put this deck on the table",
+      "OnlyPlayers": "only {names}"
     },
     "Dialog": {
       "ClearTitle": "Clear the table",
@@ -148,7 +149,7 @@
       },
       "ShowDock": {
         "Name": "Show the hand dock",
-        "Hint": "Show your hand as a row of cards above the macro bar."
+        "Hint": "Show your hand as a row of cards above the macro bar. Hidden by default: you can also open it from the hand button in the Card Table controls."
       },
       "DockCardHeight": {
         "Name": "Card size in the dock",
@@ -181,7 +182,9 @@
         "TargetDiscard": "to the discard pile",
         "TargetDeck": "back into the deck (reshuffled)",
         "RevealToAll": "Everyone sees the reveal (otherwise only the drawer and the GM)",
-        "AutoReshuffle": "When the deck runs out, shuffle the discard pile back in"
+        "AutoReshuffle": "When the deck runs out, shuffle the discard pile back in",
+        "WhoCanDraw": "Who can draw",
+        "WhoCanDrawHint": "Check the players who can draw from this deck. Leave every box unchecked to let all players draw. The GM can always draw."
       }
     },
     "Keys": {
@@ -231,7 +234,7 @@
       "NoTable": "This scene has no card table yet.",
       "NoDestination": "There is nowhere to send this card.",
       "NoPermission": "You are not allowed to do this with that card.",
-      "NoDrawPermission": "Players cannot draw from this deck.",
+      "NoDrawPermission": "You are not allowed to draw from this deck.",
       "NotYourHand": "That hand is not yours.",
       "NotEnough": "There are not enough cards left in {deck}.",
       "CardUnavailable": "That card is no longer in the deck.",

@@ -104,7 +104,7 @@ function registerSettings() {
     scope: "client",
     config: true,
     type: Boolean,
-    default: true,
+    default: false,
     onChange: rerenderDock
   });
 
@@ -232,10 +232,8 @@ Hooks.on("createUser", async user => {
 async function migratePreRelease() {
   if ( getSetting("preReleaseMigrated") ) return;
   const OLD = "cgbm";
-  const Deletion = foundry.data.operators?.ForcedDeletion;
-  const move = (doc) => Deletion
-    ? {[`flags.${MODULE_ID}`]: doc.flags[OLD], [`flags.${OLD}`]: new Deletion()}
-    : {[`flags.${MODULE_ID}`]: doc.flags[OLD], [`flags.-=${OLD}`]: null};
+  const {ForcedDeletion} = foundry.data.operators;
+  const move = doc => ({[`flags.${MODULE_ID}`]: doc.flags[OLD], [`flags.${OLD}`]: new ForcedDeletion()});
   let count = 0;
   for ( const stack of game.cards ) {
     const cards = stack.cards.filter(c => c.flags?.[OLD]).map(c => ({_id: c.id, ...move(c)}));

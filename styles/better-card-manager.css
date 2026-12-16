@@ -799,6 +799,10 @@
   font-style: italic;
 }
 
+.bcm-who-can-draw[disabled] {
+  opacity: 0.5;
+}
+
 .bcm-check-list {
   display: grid;
   grid-template-columns: 1fr 1fr;

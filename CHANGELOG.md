@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.0
+
+- Choose which players can draw from each deck (Deck behaviour → Who can draw). With no player checked, every player can draw, as before. The card manager shows the players allowed for each deck.
+- The hand dock is hidden by default. Open it from the hand button in the Card Table controls, or with the "Show the hand dock" setting.
+- Requires Foundry VTT 14.
+
 ## 1.0.1
 
 - Foundry VTT 13 support (tested on 13.351).

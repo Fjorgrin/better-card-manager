@@ -4,8 +4,9 @@ A friendlier way to use Foundry VTT card decks, for GMs and for players who rare
 
 ## What it does
 
-- **Hand dock**: every user sees their hand as a fan of cards above the macro bar, with a deck selector and a **Draw** button (Shift+click to draw several). Drag cards to the scene to play them, right-click for every other action, click to look closer, drop cards on the dock to take them. Drag the round handle at the top-right corner to resize it (wider/narrower, bigger/smaller cards; double-click resets); the fan overlaps more instead of scrolling when the dock is narrow.
+- **Hand dock**: every user can show their hand (hidden by default: open it from the hand button in the Card Table controls, or in the module settings) as a fan of cards above the macro bar, with a deck selector and a **Draw** button (Shift+click to draw several). Drag cards to the scene to play them, right-click for every other action, click to look closer, drop cards on the dock to take them. Drag the round handle at the top-right corner to resize it (wider/narrower, bigger/smaller cards; double-click resets); the fan overlaps more instead of scrolling when the dock is narrow.
 - **Automatic stacks**: the GM only creates decks. Hands (one per user), table piles (one per scene) and discard piles (one per deck) are created automatically in a `Better Card Manager` folder.
+- **Choose who draws from each deck**: in *Deck behaviour*, allow every player, only some players, or nobody (GM only). Players only see, in the dock and on the table, the decks they can draw from.
 - **Players don't need deck permissions**: draws, plays and passes are executed by the connected GM through a socket, so players can draw from a deck without owning it (or seeing its contents).
 - **Animated reveals**: a deck can be set to *Reveal* mode (e.g. Deck of Many Things). The card flies in, flips and is shown to everyone (or only to the drawer and the GM). With *Pick one from a spread* the drawer chooses a face-down card from a random spread. After the reveal the card goes to the drawer's hand, the table, the discard pile, or back into the deck.
 - **Card text everywhere**: the card's face text (its effect) is shown next to the card in reveals, in the zoom view, in the hover preview and in the chat message.
@@ -33,7 +34,7 @@ In Foundry VTT, open **Add-on Modules → Install Module** and search for *Bette
 https://github.com/Fjorgrin/better-card-manager/releases/latest/download/module.json
 ```
 
-Works with Foundry VTT versions 13 and 14 (tested on 13.351 and 14.369). System agnostic.
+Requires Foundry VTT version 14. System agnostic. (Version 1.0.1 also works with Foundry VTT 13.)
 
 ## Notes
 

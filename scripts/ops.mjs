@@ -139,7 +139,7 @@ export const handlers = {
   async draw({deckId, handId, count = 1, cardIds = null}, user) {
     const deck = getDeck(deckId);
     const settings = S.deckSettings(deck);
-    if ( !user.isGM && !settings.playersCanDraw ) fail("Error.NoDrawPermission");
+    if ( !S.canUserDraw(deck, user) ) fail("Error.NoDrawPermission");
     const hand = game.cards.get(handId);
     if ( hand?.type !== "hand" ) fail("Error.NoHand");
     if ( !user.isGM && !hand.testUserPermission(user, "OWNER") ) fail("Error.NotYourHand");
@@ -155,7 +155,7 @@ export const handlers = {
   async refill({deckId}, user) {
     const deck = getDeck(deckId);
     const settings = S.deckSettings(deck);
-    if ( !user.isGM && !settings.playersCanDraw ) fail("Error.NoDrawPermission");
+    if ( !S.canUserDraw(deck, user) ) fail("Error.NoDrawPermission");
     await refillIfNeeded(deck, 1, settings, user);
     return {available: deck.availableCards.length};
   },
@@ -164,7 +164,7 @@ export const handlers = {
   async revealDraw({deckId, cardId = null, handId = null, sceneId = null, x = null, y = null}, user) {
     const deck = getDeck(deckId);
     const settings = S.deckSettings(deck);
-    if ( !user.isGM && !settings.playersCanDraw ) fail("Error.NoDrawPermission");
+    if ( !S.canUserDraw(deck, user) ) fail("Error.NoDrawPermission");
     await refillIfNeeded(deck, 1, settings, user);
     const [id] = pickIds(deck, 1, cardId ? [cardId] : null);
     const card = deck.cards.get(id);
@@ -386,7 +386,7 @@ export const handlers = {
   async drawToTable({deckId, sceneId, x, y, faceDown = false}, user) {
     const deck = getDeck(deckId);
     const settings = S.deckSettings(deck);
-    if ( !user.isGM && !settings.playersCanDraw ) fail("Error.NoDrawPermission");
+    if ( !S.canUserDraw(deck, user) ) fail("Error.NoDrawPermission");
     const scene = game.scenes.get(sceneId);
     if ( !scene ) fail("Error.NoScene");
     await refillIfNeeded(deck, 1, settings, user);
@@ -407,7 +407,7 @@ export const handlers = {
     const pile = getStack(pileId);
     const deck = game.cards.get(pile.getFlag(MODULE_ID, "discardOf"));
     if ( deck?.type !== "deck" ) fail("Error.NoDeck");
-    if ( !user.isGM && !S.deckSettings(deck).playersCanDraw ) fail("Error.NoPermission");
+    if ( !S.canUserDraw(deck, user) ) fail("Error.NoPermission");
     const ids = pile.cards.filter(c => c.origin?.id === deck.id).map(c => c.id);
     if ( ids.length ) await pile.pass(deck, ids, {chatNotification: false});
     await deck.shuffle({chatNotification: false});

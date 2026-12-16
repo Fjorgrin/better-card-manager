@@ -329,7 +329,7 @@ export class CardTableLayer extends InteractionLayer {
     const items = [];
     if ( isDeck ) {
       const settings = S.deckSettings(stack);
-      const canDraw = isGM || settings.playersCanDraw;
+      const canDraw = S.canUserDraw(stack, game.user);
       const hand = registry.dock?.hand ?? S.findHand(game.user.id);
       items.push(
         {icon: settings.mode === "reveal" ? "fa-solid fa-wand-sparkles" : "fa-solid fa-hand-holding",
@@ -360,7 +360,7 @@ export class CardTableLayer extends InteractionLayer {
         {icon: "fa-solid fa-folder-open", label: t("Menu.OpenPile"),
           visible: stack.testUserPermission(game.user, "OBSERVER"), onClick: () => stack.sheet.render(true)},
         {icon: "fa-solid fa-arrows-rotate", label: t("Menu.ShuffleBack"),
-          visible: !!deck && !!stack.cards.size && (isGM || S.deckSettings(deck).playersCanDraw),
+          visible: !!deck && !!stack.cards.size && S.canUserDraw(deck, game.user),
           onClick: () => api.shuffleBack(stack)}
       );
     }
@@ -834,7 +834,7 @@ class TableStack extends PIXI.Container {
   /** Can the user take the top card of this stack? */
   canPull(user) {
     if ( user.isGM ) return true;
-    if ( this.isDeck ) return S.deckSettings(this.stack).playersCanDraw;
+    if ( this.isDeck ) return S.canUserDraw(this.stack, user);
     if ( this.stack.getFlag(MODULE_ID, "discardOf") ) return true;
     return this.stack.testUserPermission(user, "OWNER");
   }

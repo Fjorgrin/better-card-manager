@@ -116,9 +116,24 @@ export function deckSettings(deck) {
   return foundry.utils.mergeObject(foundry.utils.deepClone(DECK_DEFAULTS), stored, {inplace: false});
 }
 
+/**
+ * Can a user draw from a deck (from the dock, the manager or a deck on the table)?
+ * GMs always can. Players can when the deck allows players and, if the deck lists some players, they are listed.
+ * @param {Cards} deck
+ * @param {User} [user]
+ * @returns {boolean}
+ */
+export function canUserDraw(deck, user = game.user) {
+  if ( user.isGM ) return true;
+  const settings = deckSettings(deck);
+  if ( !settings.playersCanDraw ) return false;
+  const allowed = Array.isArray(settings.allowedUsers) ? settings.allowedUsers : [];
+  return !allowed.length || allowed.includes(user.id);
+}
+
 export function drawableDecks(user = game.user) {
   return game.cards
-    .filter(c => (c.type === "deck") && (user.isGM || deckSettings(c).playersCanDraw))
+    .filter(c => (c.type === "deck") && canUserDraw(c, user))
     .sort((a, b) => a.name.localeCompare(b.name));
 }
 
