@@ -71,13 +71,39 @@ async function chat(user, html) {
 /** Image and text of a card, for chat messages. */
 function cardChatHTML(display) {
   const text = textToHTML(display.text);
-  return `<img class="bcm-chat-img" src="${esc(display.img)}" alt="">`
+  return `<img class="bcm-chat-img${display.reversed ? " bcm-reversed" : ""}" src="${esc(display.img)}" alt="">`
     + (text ? `<div class="bcm-chat-text">${text}</div>` : "");
 }
 
 /* -------------------------------------------- */
 /*  Internal helpers                            */
 /* -------------------------------------------- */
+
+/**
+ * Does a card drawn from this deck straight onto the table land upside down (reversed, as in tarot)?
+ * @param {object} settings  The deck settings
+ * @returns {boolean}
+ */
+function rollReversed(settings) {
+  const chance = Number(settings.reversedChance) || 0;
+  return (chance > 0) && ((CONFIG.Dice.randomUniform() * 100) < chance);
+}
+
+/**
+ * The rotation of a card placed on the table: it faces the seat of who placed it, or the opposite way when reversed.
+ * @param {User} user
+ * @param {Scene} scene
+ * @param {boolean} [reversed=false]
+ * @returns {number}
+ */
+function placedAngle(user, scene, reversed = false) {
+  return (cardAngleFor(user, scene) + (reversed ? 180 : 0)) % 360;
+}
+
+/** A card name for chat messages, marked when the card is reversed. */
+function chatName(name, reversed) {
+  return reversed ? t("Chat.ReversedCard", {card: esc(name)}) : esc(name);
+}
 
 /** Put the discard pile back into the deck when the deck does not have enough cards left. */
 async function refillIfNeeded(deck, needed, settings, user) {
@@ -173,6 +199,7 @@ export const handlers = {
     let target = settings.revealTarget;
     const scene = game.scenes.get(sceneId);
     if ( (target === "table") && (!scene || (x === null)) ) target = "hand";
+    const reversed = (target === "table") && rollReversed(settings);
 
     switch ( target ) {
       case "hand": {
@@ -183,8 +210,8 @@ export const handlers = {
       }
       case "table": {
         const table = await S.ensureTablePile(scene);
-        const data = {x: Math.round(x), y: Math.round(y), rotation: cardAngleFor(user, scene), sort: maxTableSort(table) + 1,
-          locked: false, placedBy: user.id};
+        const data = {x: Math.round(x), y: Math.round(y), rotation: placedAngle(user, scene, reversed),
+          sort: maxTableSort(table) + 1, locked: false, placedBy: user.id};
         await deck.pass(table, [id], {action: "play", chatNotification: false,
           updateData: {face: 0, flags: tableFlags(data)}});
         break;
@@ -198,9 +225,9 @@ export const handlers = {
         await deck.shuffle({chatNotification: false});
         break;
     }
-    await chat(user, t("Chat.Revealed", {user: esc(user.name), card: esc(display.name), deck: esc(deck.name)})
-      + cardChatHTML(display));
-    return {...display, target};
+    await chat(user, t("Chat.Revealed", {user: esc(user.name), card: chatName(display.name, reversed), deck: esc(deck.name)})
+      + cardChatHTML({...display, reversed}));
+    return {...display, target, reversed};
   },
 
   /** Place a card on the table of a scene (or move it there from another table). */
@@ -213,14 +240,15 @@ export const handlers = {
     if ( card.parent === table ) {
       return handlers.updateTable({sceneId, updates: [{id: card.id, x, y}]}, user);
     }
-    const data = {x: Math.round(x), y: Math.round(y), rotation: cardAngleFor(user, scene), sort: maxTableSort(table) + 1,
-      locked: false, placedBy: user.id};
+    const reversed = (card.parent.type === "deck") && rollReversed(S.deckSettings(card.parent));
+    const data = {x: Math.round(x), y: Math.round(y), rotation: placedAngle(user, scene, reversed),
+      sort: maxTableSort(table) + 1, locked: false, placedBy: user.id};
     const face = faceDown ? null : (card.face ?? 0);
     const name = S.frontData(card).name;
     await card.parent.pass(table, [card.id], {action: "play", chatNotification: false,
       updateData: {face, flags: tableFlags(data)}});
     if ( faceDown ) await chat(user, t("Chat.PlayedFaceDown", {user: esc(user.name)}));
-    else await chat(user, t("Chat.Played", {user: esc(user.name), card: esc(name)}));
+    else await chat(user, t("Chat.Played", {user: esc(user.name), card: chatName(name, reversed)}));
     return {ok: true};
   },
 
@@ -310,9 +338,10 @@ export const handlers = {
     const allowed = onTable ? canControlTableCard(user, card)
       : (user.isGM || ((parent.type !== "deck") && parent.testUserPermission(user, "OWNER")));
     if ( !allowed ) fail("Error.NoPermission");
-    const display = S.frontData(card);
+    const display = {...S.frontData(card), reversed: onTable && S.isReversed(card)};
     if ( onTable && (card.face === null) ) await parent.updateEmbeddedDocuments("Card", [{_id: card.id, face: 0}]);
-    await chat(user, t("Chat.Activated", {user: esc(user.name), card: esc(display.name)}) + cardChatHTML(display));
+    await chat(user, t("Chat.Activated", {user: esc(user.name), card: chatName(display.name, display.reversed)})
+      + cardChatHTML(display));
     if ( (then === "discard") && S.sourceDeck(card) ) {
       await handlers.moveCards({cardUuids: [cardUuid], to: {type: "discard"}, silent: true}, user);
     }
@@ -394,12 +423,13 @@ export const handlers = {
     const [id] = pickIds(deck, 1, null);
     const name = S.frontData(deck.cards.get(id)).name;
     const table = await S.ensureTablePile(scene);
-    const data = {x: Math.round(x), y: Math.round(y), rotation: cardAngleFor(user, scene), sort: S.maxSceneSort(scene) + 1,
-      locked: false, placedBy: user.id};
+    const reversed = rollReversed(settings);
+    const data = {x: Math.round(x), y: Math.round(y), rotation: placedAngle(user, scene, reversed),
+      sort: S.maxSceneSort(scene) + 1, locked: false, placedBy: user.id};
     await deck.pass(table, [id], {action: "play", chatNotification: false,
       updateData: {face: faceDown ? null : 0, flags: tableFlags(data)}});
     if ( faceDown ) await chat(user, t("Chat.DrewToTableFaceDown", {user: esc(user.name), deck: esc(deck.name)}));
-    else await chat(user, t("Chat.DrewToTable", {user: esc(user.name), card: esc(name), deck: esc(deck.name)}));
+    else await chat(user, t("Chat.DrewToTable", {user: esc(user.name), card: chatName(name, reversed), deck: esc(deck.name)}));
     return {ok: true};
   },
 

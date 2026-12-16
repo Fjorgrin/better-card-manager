@@ -301,7 +301,7 @@ export class CardTableLayer extends InteractionLayer {
       {icon: "fa-solid fa-rotate-right", label: t("Menu.RotateRight"), onClick: () => this.rotate(objs, 90)},
       {icon: "fa-solid fa-rotate-left", label: t("Menu.RotateLeft"), onClick: () => this.rotate(objs, -90)},
       {icon: "fa-solid fa-magnifying-glass", label: t("Menu.View"),
-        visible: !!single && ((single.face !== null) || game.user.isGM), onClick: () => showZoom(S.frontData(single))},
+        visible: !!single && ((single.face !== null) || game.user.isGM), onClick: () => showZoom({...S.frontData(single), reversed: S.isReversed(single)})},
       {icon: "fa-solid fa-bullhorn", label: t("Menu.ShowEveryone"),
         visible: !!single && (single.face !== null), onClick: () => api.showToEveryone(single)},
       "-",
@@ -639,7 +639,7 @@ class TableCard extends PIXI.Container {
   _onHoverIn(event) {
     this.hovered = true;
     this.#drawFrame();
-    if ( (this.card.face !== null) || game.user.isGM ) showPreview(S.frontData(this.card));
+    if ( (this.card.face !== null) || game.user.isGM ) showPreview({...S.frontData(this.card), reversed: S.isReversed(this.card)});
     else showPreview({img: this.card.img, name: t("Menu.FaceDownCard")});
   }
 

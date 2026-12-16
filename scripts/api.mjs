@@ -191,7 +191,7 @@ export async function takeToHand(cards) {
 
 /** Show a card to every connected user with the reveal animation. */
 export async function showToEveryone(card) {
-  const payload = {...S.frontData(card), by: game.user.name, gmOnly: false, kind: "show"};
+  const payload = {...S.frontData(card), reversed: S.isReversed(card), by: game.user.name, gmOnly: false, kind: "show"};
   broadcast("reveal", payload);
   await playReveal(payload, {kind: "show"});
 }

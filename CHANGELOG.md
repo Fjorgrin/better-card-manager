@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.4.0
+
+- Reversed cards, for tarot readings: in Deck behaviour, set the chance (in %) that a card drawn from the deck straight onto the table lands upside down for who drew it. Reversed cards are marked "Reversed" in the reveal, the zoom view, the hover preview and the chat message.
+
 ## 1.3.0
 
 - Seats around the table: in the card manager (Table section), mark the current scene as a card table and choose each user's seat (bottom, top, left, right). Each user's view turns so that their side is at the bottom of their screen, and the cards they play face them.

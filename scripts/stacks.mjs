@@ -1,4 +1,5 @@
 import { MODULE_ID, DECK_DEFAULTS, t } from "./constants.mjs";
+import { cardAngleFor } from "./seats.mjs";
 
 /**
  * Helpers that find or create the card stacks BCM manages for the GM:
@@ -153,6 +154,22 @@ export function isManagedStack(stack) {
 /** The deck a card belongs to. */
 export function sourceDeck(card) {
   return card?.source ?? null;
+}
+
+/**
+ * Is a card on a table upside down for the user who placed it (a reversed card, as in tarot)?
+ * Only cards of decks that use reversed cards count, so turning an ordinary card around shows nothing special.
+ * @param {Card} card
+ * @returns {boolean}
+ */
+export function isReversed(card) {
+  const data = card?.getFlag(MODULE_ID, "table");
+  const scene = game.scenes.get(card?.parent?.getFlag(MODULE_ID, "tableFor"));
+  if ( !data || !scene ) return false;
+  const deck = sourceDeck(card);
+  if ( !deck || !(Number(deckSettings(deck).reversedChance) > 0) ) return false;
+  const facing = cardAngleFor(data.placedBy ?? game.user.id, scene);
+  return (((((data.rotation ?? 0) - facing) % 360) + 360) % 360) === 180;
 }
 
 /** Data used to display the front of a card, whatever face it currently shows. */

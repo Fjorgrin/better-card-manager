@@ -75,6 +75,7 @@ function keepClicksInside(el) {
  * @param {string} [data.text]      The card text (effect), plain text or HTML.
  * @param {string} [data.by]
  * @param {string} [data.deckName]
+ * @param {boolean} [data.reversed]  The card landed upside down (reversed, as in tarot)
  * @param {object} [options]
  * @param {boolean} [options.fromPick=false]          Start from the centre, continuing the pick animation.
  * @param {"draw"|"show"|"activate"} [options.kind]   Changes the caption and the glow.
@@ -86,8 +87,8 @@ export async function playReveal(data, {fromPick = false, kind = "draw"} = {}) {
   const subtitle = [data.by ? t(byKey, {name: data.by}) : "", data.deckName ?? ""].filter(Boolean).join(" · ");
   return new Promise(resolve => {
     const el = document.createElement("div");
-    el.className = ["bcm-overlay", "bcm-reveal", `kind-${kind}`, fromPick ? "from-pick" : "", text ? "has-text" : ""]
-      .filter(Boolean).join(" ");
+    el.className = ["bcm-overlay", "bcm-reveal", `kind-${kind}`, fromPick ? "from-pick" : "", text ? "has-text" : "",
+      data.reversed ? "reversed" : ""].filter(Boolean).join(" ");
     el.innerHTML = `
       <div class="bcm-reveal-body">
         <div class="bcm-reveal-card">
@@ -98,6 +99,7 @@ export async function playReveal(data, {fromPick = false, kind = "draw"} = {}) {
         </div>
         <div class="bcm-reveal-caption">
           ${kind === "activate" ? `<div class="bcm-reveal-badge"><i class="fa-solid fa-bolt"></i> ${t("Reveal.Activated")}</div>` : ""}
+          ${data.reversed ? `<div class="bcm-reveal-badge bcm-reversed-badge"><i class="fa-solid fa-arrows-up-down"></i> ${t("Reveal.Reversed")}</div>` : ""}
           <h2>${esc(data.name)}</h2>
           ${subtitle ? `<p>${esc(subtitle)}</p>` : ""}
           ${text ? `<div class="bcm-card-text">${text}</div>` : ""}
@@ -187,14 +189,15 @@ export function pickCard(deck, count = 5) {
 /* -------------------------------------------- */
 
 /** Show a single card in large size, with its text. Click or Escape closes it. */
-export async function showZoom({img, name, text}) {
+export async function showZoom({img, name, text, reversed = false}) {
   const html = await richText(text);
   const el = document.createElement("div");
-  el.className = `bcm-overlay bcm-zoom${html ? " has-text" : ""}`;
+  el.className = `bcm-overlay bcm-zoom${html ? " has-text" : ""}${reversed ? " reversed" : ""}`;
   el.innerHTML = `<div class="bcm-zoom-body">
       <img src="${esc(img)}" alt="">
       <div class="bcm-zoom-info">
         <div class="bcm-zoom-name">${esc(name)}</div>
+        ${reversed ? `<div class="bcm-reversed-tag"><i class="fa-solid fa-arrows-up-down"></i> ${t("Reveal.Reversed")}</div>` : ""}
         ${html ? `<div class="bcm-card-text">${html}</div>` : ""}
       </div>
     </div>
@@ -222,7 +225,7 @@ let previewTimer = null;
 let previewToken = 0;
 
 /** Show a large preview of a card (and its text) on the left side of the screen after a short delay. */
-export function showPreview({img, name, text}) {
+export function showPreview({img, name, text, reversed = false}) {
   if ( !getSetting("hoverPreview") ) return;
   clearTimeout(previewTimer);
   const token = ++previewToken;
@@ -235,7 +238,9 @@ export function showPreview({img, name, text}) {
       el.id = "bcm-preview";
       document.body.append(el);
     }
+    el.classList.toggle("reversed", !!reversed);
     el.innerHTML = `<img src="${esc(img)}" alt=""><div class="bcm-preview-name">${esc(name)}</div>`
+      + (reversed ? `<div class="bcm-reversed-tag"><i class="fa-solid fa-arrows-up-down"></i> ${t("Reveal.Reversed")}</div>` : "")
       + (html ? `<div class="bcm-card-text">${html}</div>` : "");
     el.classList.add("visible");
   }, 350);

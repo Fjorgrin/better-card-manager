@@ -10,7 +10,8 @@ export const DECK_DEFAULTS = Object.freeze({
   pickCount: 5,
   revealTarget: "hand",  // "hand" | "table" | "discard" | "deck"
   revealToAll: true,
-  autoReshuffle: true
+  autoReshuffle: true,
+  reversedChance: 0      // % chance that a card drawn straight onto the table lands upside down (tarot)
 });
 
 /**

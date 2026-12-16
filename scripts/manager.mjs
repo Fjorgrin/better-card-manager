@@ -45,6 +45,7 @@ export class BCMManager extends ApplicationV2 {
       const mode = [
         s.mode === "reveal" ? t("Settings.Deck.ModeReveal") : t("Settings.Deck.ModeHand"),
         (s.mode === "reveal") && (s.drawStyle === "pick") ? t("Settings.Deck.StylePick") : null,
+        s.reversedChance > 0 ? t("Manager.ReversedChance", {chance: s.reversedChance}) : null,
         !s.playersCanDraw ? t("Manager.GMOnlyDraw")
           : (s.allowedUsers?.length ? t("Manager.OnlyPlayers", {names: s.allowedUsers
             .map(id => game.users.get(id)?.name).filter(Boolean).join(", ")}) : null)
@@ -319,6 +320,11 @@ export async function openDeckSettings(deck) {
     <div class="form-group">
       <label>${t("Settings.Deck.AutoReshuffle")}</label>
       <input type="checkbox" name="autoReshuffle" ${s.autoReshuffle ? "checked" : ""}>
+    </div>
+    <div class="form-group">
+      <label>${t("Settings.Deck.ReversedChance")}</label>
+      <input type="number" name="reversedChance" min="0" max="100" step="1" value="${Number(s.reversedChance) || 0}">
+      <p class="hint">${t("Settings.Deck.ReversedChanceHint")}</p>
     </div>`;
 
   const data = await DialogV2.prompt({
@@ -345,7 +351,8 @@ export async function openDeckSettings(deck) {
           pickCount: Math.clamp(Number(f.pickCount.value) || 5, 1, 13),
           revealTarget: f.revealTarget.value,
           revealToAll: f.revealToAll.checked,
-          autoReshuffle: f.autoReshuffle.checked
+          autoReshuffle: f.autoReshuffle.checked,
+          reversedChance: Math.clamp(Math.round(Number(f.reversedChance.value) || 0), 0, 100)
         };
       }
     },

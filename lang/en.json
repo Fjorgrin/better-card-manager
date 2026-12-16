@@ -69,7 +69,8 @@
       "Cancel": "Cancel",
       "ShownBy": "Shown by {name}",
       "ActivatedBy": "Activated by {name}",
-      "Activated": "Activated"
+      "Activated": "Activated",
+      "Reversed": "Reversed"
     },
     "Manager": {
       "Title": "Better Card Manager",
@@ -97,7 +98,8 @@
       "TableClear": "Clear the table",
       "PutOnTable": "Put on the table, with its discard pile",
       "DragHint": "Drag onto the scene to put this deck on the table",
-      "OnlyPlayers": "only {names}"
+      "OnlyPlayers": "only {names}",
+      "ReversedChance": "{chance}% reversed"
     },
     "Dialog": {
       "ClearTitle": "Clear the table",
@@ -185,7 +187,9 @@
         "RevealToAll": "Everyone sees the reveal (otherwise only the drawer and the GM)",
         "AutoReshuffle": "When the deck runs out, shuffle the discard pile back in",
         "WhoCanDraw": "Who can draw",
-        "WhoCanDrawHint": "Check the players who can draw from this deck. Leave every box unchecked to let all players draw. The GM can always draw."
+        "WhoCanDrawHint": "Check the players who can draw from this deck. Leave every box unchecked to let all players draw. The GM can always draw.",
+        "ReversedChance": "Reversed cards (%)",
+        "ReversedChanceHint": "Chance that a card drawn from this deck straight onto the table lands upside down (reversed), as in tarot readings. 0 turns it off."
       }
     },
     "Keys": {
@@ -214,7 +218,8 @@
       "Dealt": "{count} card(s) from <em>{deck}</em> dealt to {users}.",
       "Activated": "<strong>{user}</strong> activated <strong>{card}</strong>.",
       "DrewToTable": "<strong>{user}</strong> drew <strong>{card}</strong> from <em>{deck}</em> onto the table.",
-      "DrewToTableFaceDown": "<strong>{user}</strong> drew a card from <em>{deck}</em> onto the table, face down."
+      "DrewToTableFaceDown": "<strong>{user}</strong> drew a card from <em>{deck}</em> onto the table, face down.",
+      "ReversedCard": "{card} (reversed)"
     },
     "Notify": {
       "ChooseDeck": "Choose a deck to draw from.",
