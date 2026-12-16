@@ -738,6 +738,11 @@
   cursor: grab;
 }
 
+.bcm-manager .bcm-mgr-thumb-wrap {
+  display: flex;
+  flex: 0 0 auto;
+}
+
 .bcm-manager .bcm-mgr-thumb {
   pointer-events: none;
   width: 34px;

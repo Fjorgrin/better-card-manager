@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.5.2
+
+- Card manager: the "drag onto the scene" hint of a deck only appears over the deck's image, instead of over the whole row (it flickered while moving to the row's buttons). The whole row can still be dragged.
+
 ## 1.5.1
 
 - A deck placed on the table that a player cannot draw from, and its discard pile, are now only shown to that player: they cannot take cards from them (the discard pile was open to everyone), move them, open their menu or drop cards on them. The GM still checks every request.

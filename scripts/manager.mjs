@@ -51,8 +51,9 @@ export class BCMManager extends ApplicationV2 {
           : (s.allowedUsers?.length ? t("Manager.OnlyPlayers", {names: s.allowedUsers
             .map(id => game.users.get(id)?.name).filter(Boolean).join(", ")}) : null)
       ].filter(Boolean).join(" · ");
-      return `<li class="bcm-mgr-row bcm-draggable" data-deck-id="${deck.id}" draggable="true" data-tooltip="${t("Manager.DragHint")}" data-tooltip-direction="LEFT">
-        <img class="bcm-mgr-thumb" src="${esc(deck.img || "icons/svg/card-hand.svg")}" alt="" draggable="false">
+      return `<li class="bcm-mgr-row bcm-draggable" data-deck-id="${deck.id}" draggable="true">
+        <span class="bcm-mgr-thumb-wrap" data-tooltip="${t("Manager.DragHint")}" data-tooltip-direction="LEFT">
+          <img class="bcm-mgr-thumb" src="${esc(deck.img || "icons/svg/card-hand.svg")}" alt="" draggable="false"></span>
         <div class="bcm-mgr-info">
           <strong>${esc(deck.name)}</strong>
           <small>${t("Manager.Available", {available: deck.availableCards.length, total: deck.cards.size})} · ${esc(mode)}</small>
