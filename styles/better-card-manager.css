@@ -32,31 +32,17 @@
   transition: border-color 0.15s, box-shadow 0.15s;
 }
 
+/* Same look as the core window resize handle; the dock background is always dark, so the image is inverted */
 #bcm-dock .bcm-resize {
   position: absolute;
-  top: -9px;
-  right: -9px;
+  inset: auto 3px 3px auto;
   z-index: 60;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 20px;
-  height: 20px;
-  color: #1b1208;
-  background: #ff9829;
-  border: 1px solid rgba(0, 0, 0, 0.5);
-  border-radius: 50%;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.6);
-  font-size: 10px;
+  width: 11px;
+  height: 11px;
+  background: transparent url("../../../ui/resize-handle.webp") no-repeat center / contain;
+  filter: invert(1);
   cursor: nesw-resize;
-  opacity: 0;
-  transition: opacity 0.15s;
   touch-action: none;
-}
-
-#bcm-dock:hover .bcm-resize,
-#bcm-dock.resizing .bcm-resize {
-  opacity: 1;
 }
 
 #bcm-dock.collapsed .bcm-resize {

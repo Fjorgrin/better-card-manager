@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.2.0
+
+- Decks are hidden from players by default: a deck appears in their hand dock only after you turn on "Players can see and draw from this deck" in its Deck behaviour. Decks whose behaviour you already saved keep their setting.
+- The hand dock resize handle is now a small handle in the bottom-right corner, like the one of Foundry windows.
+
 ## 1.1.0
 
 - Choose which players can draw from each deck (Deck behaviour → Who can draw). With no player checked, every player can draw, as before. The card manager shows the players allowed for each deck.

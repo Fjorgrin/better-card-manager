@@ -22,7 +22,7 @@
       "NoHandGM": "No hand yet: open the card manager and click \"Create missing hands\".",
       "NoHandPlayer": "You have no hand yet: the GM must be connected to create it.",
       "EmptyHand": "Your hand is empty. Draw a card, or drop one here.",
-      "Resize": "Drag to resize the dock (double-click to reset)"
+      "Resize": "Resize the dock: drag the corner (double-click to reset)"
     },
     "Menu": {
       "View": "Look closer",
@@ -78,7 +78,7 @@
       "NewDeck": "New deck from folder",
       "NoDecks": "No decks yet. Create one with the button above, or from the Cards sidebar.",
       "Available": "{available}/{total} in the deck",
-      "GMOnlyDraw": "GM only",
+      "GMOnlyDraw": "hidden from players",
       "DrawToMyHand": "Draw (to my hand, or reveal)",
       "Deal": "Deal to players",
       "Shuffle": "Shuffle",
@@ -166,7 +166,8 @@
       "Deck": {
         "Title": "Deck behaviour: {deck}",
         "Intro": "These options only change how Better Card Manager uses this deck.",
-        "PlayersCanDraw": "Players can draw from this deck",
+        "PlayersCanDraw": "Players can see and draw from this deck",
+        "PlayersCanDrawHint": "Off by default: players don't see a deck until you turn this on.",
         "Mode": "When drawing",
         "ModeHand": "Draw into the hand",
         "ModeReveal": "Reveal with an animation",

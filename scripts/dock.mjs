@@ -140,8 +140,7 @@ export class HandDock {
         <button type="button" class="bcm-icon" data-action="hide" data-tooltip="${t("Dock.Hide")}">
           <i class="fa-solid fa-xmark"></i></button>
       </header>
-      <div class="bcm-resize" data-tooltip="${t("Dock.Resize")}" data-tooltip-direction="UP">
-        <i class="fa-solid fa-up-right-and-down-left-from-center"></i></div>
+      <div class="bcm-resize" role="separator" aria-label="${t("Dock.Resize")}"></div>
       <div class="bcm-dock-cards">${cardsHTML}${empty ? `<div class="bcm-dock-empty">${empty}</div>` : ""}</div>`;
   }
 
@@ -164,8 +163,9 @@ export class HandDock {
   static DEFAULT_CARD_HEIGHT = 130;
 
   /**
-   * Drag the corner handle: right/left changes the width (the dock stays centred, so it grows on both sides),
-   * up/down changes the card height (the dock is anchored at the bottom, so it grows upwards).
+   * Drag the bottom-right corner handle: right/left changes the width (the dock stays centred, so it grows on both
+   * sides), up/down changes the card height. The dock is anchored at the bottom of the screen, so it grows upwards
+   * and its top edge follows the pointer.
    * @param {PointerEvent} event
    */
   #onResizeStart(event) {

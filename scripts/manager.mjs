@@ -247,6 +247,7 @@ export async function openDeckSettings(deck) {
     <div class="form-group">
       <label>${t("Settings.Deck.PlayersCanDraw")}</label>
       <input type="checkbox" name="playersCanDraw" ${s.playersCanDraw ? "checked" : ""}>
+      <p class="hint">${t("Settings.Deck.PlayersCanDrawHint")}</p>
     </div>
     <fieldset class="bcm-who-can-draw" ${s.playersCanDraw ? "" : "disabled"}>
       <legend>${t("Settings.Deck.WhoCanDraw")}</legend>
