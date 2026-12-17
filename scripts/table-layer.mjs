@@ -661,7 +661,9 @@ class TableCard extends PIXI.Container {
   _onHoverIn(event) {
     this.hovered = true;
     this.#drawFrame();
-    if ( (this.card.face !== null) || game.user.isGM ) showPreview({...S.frontData(this.card), reversed: S.isReversed(this.card)});
+    // A face-down card shows its back to everyone, GM included: hovering never reveals it
+    // (the GM can still look at it on purpose with "Look closer" in its menu)
+    if ( this.card.face !== null ) showPreview({...S.frontData(this.card), reversed: S.isReversed(this.card)});
     else showPreview({img: this.card.img, name: t("Menu.FaceDownCard")});
   }
 

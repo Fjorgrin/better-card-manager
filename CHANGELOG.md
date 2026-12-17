@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.6.1
+
+- Hovering a face-down card on the table no longer shows its face, name and text to the GM: it shows its back, as it does for players. The GM can still look at it on purpose with "Look closer" in its right-click menu.
+
 ## 1.6.0
 
 - "Play cards face down": a toggle in the Card Table controls (also in the module settings, per user). When it is on, cards you put on the table from your hand or straight from a deck land face down: dragging them onto the scene, pulling the top card of a deck on the table, and the first "play" / "draw onto the table" entry of the menus. Alt while dropping, and the second menu entry, play the other way.
