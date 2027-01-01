@@ -146,10 +146,11 @@
         "None": "None"
       },
       "TableControl": {
-        "Name": "Who can move cards on the table",
-        "Hint": "Which table cards players can move, rotate, flip or pick up. Locked cards can only be changed by the GM.",
-        "All": "Every player can handle every card",
-        "Own": "Players can handle only the cards they played"
+        "Name": "Who can handle cards on the table",
+        "Hint": "Which table cards players can move, rotate, flip or pick up. Who played a face-down card can always look at it with \"Look closer\" in its menu. The GM can handle every card, and locked cards can only be changed by the GM.",
+        "All": "Every card, except flipping or taking other players' face-down cards",
+        "Own": "Only the cards they played",
+        "Open": "Every card, face-down cards included"
       },
       "TableCardHeight": {
         "Name": "Card size on the table",
@@ -245,7 +246,8 @@
       "HandOnTable": "Hands cannot be put on the table: drag a deck or a pile.",
       "ForceDrawSent": "{user} is drawing from {deck}.",
       "ForcedDraw": "{gm} makes you draw from {deck}.",
-      "PlayerOffline": "{user} is not connected."
+      "PlayerOffline": "{user} is not connected.",
+      "FaceDownProtected": "Only who played a face-down card can flip, activate or take it."
     },
     "Error": {
       "NoGM": "A GM must be connected to do this.",

@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.7.0
+
+- Face-down cards on the table are protected: by default only who played a face-down card (and the GM) can flip, activate, take, give or discard it, or return it to its deck. The other players can still move and rotate it. This is what the default choice of the world setting "Who can handle cards on the table" now does; "Every card, face-down cards included" restores the old behaviour.
+- "Look closer" on a face-down table card is now available to the player who played it, not only to the GM.
+- A player who turns a card face down can turn it back up, even if somebody else played it.
+- Cards of a selection that cannot be taken stay on the table, with a warning, instead of cancelling the action for all of them.
+
 ## 1.6.2
 
 - Hands: with "Create hands automatically" on, a user who connects without a hand now gets one (before, hands were only created when the user was created and when the GM's client started). Overlapping requests no longer risk creating two hands for the same user.

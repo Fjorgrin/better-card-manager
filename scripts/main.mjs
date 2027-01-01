@@ -76,7 +76,8 @@ function registerSettings() {
     type: String,
     choices: {
       all: "BCM.Settings.TableControl.All",
-      own: "BCM.Settings.TableControl.Own"
+      own: "BCM.Settings.TableControl.Own",
+      open: "BCM.Settings.TableControl.Open"
     },
     default: "all"
   });
@@ -171,14 +172,14 @@ function registerKeybindings() {
   const withSelection = fn => () => {
     const layer = canvas[MODULE_ID];
     if ( !layer?.active || !layer.selected.size ) return false;
-    fn(layer, layer.movable(layer.selectedCards));
+    fn(layer, layer.selectedCards);
     return true;
   };
   game.keybindings.register(MODULE_ID, "flip", {
     name: "BCM.Keys.Flip",
     editable: [{key: "KeyF"}],
     precedence: CONST.KEYBINDING_PRECEDENCE.PRIORITY,
-    onDown: withSelection((layer, objs) => api.flipCards(objs.map(o => o.card)))
+    onDown: withSelection((layer, objs) => api.flipCards(layer.revealable(objs, {warn: true}).map(o => o.card)))
   });
   game.keybindings.register(MODULE_ID, "rotateLeft", {
     name: "BCM.Keys.RotateLeft",
@@ -196,7 +197,7 @@ function registerKeybindings() {
     name: "BCM.Keys.TakeToHand",
     editable: [{key: "KeyH"}],
     precedence: CONST.KEYBINDING_PRECEDENCE.PRIORITY,
-    onDown: withSelection((layer, objs) => api.takeToHand(objs.map(o => o.card)))
+    onDown: withSelection((layer, objs) => api.takeToHand(layer.revealable(objs, {warn: true}).map(o => o.card)))
   });
 }
 

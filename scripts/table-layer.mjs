@@ -1,7 +1,7 @@
 import { MODULE_ID, t, getSetting, registry } from "./constants.mjs";
 import * as S from "./stacks.mjs";
 import * as api from "./api.mjs";
-import { canControlTableCard, canMoveStack } from "./ops.mjs";
+import { canControlTableCard, canRevealTableCard, canPeekTableCard, canMoveStack } from "./ops.mjs";
 import { openMenu } from "./menu.mjs";
 import { showPreview, hidePreview, showZoom } from "./reveal.mjs";
 
@@ -272,6 +272,21 @@ export class CardTableLayer extends InteractionLayer {
     return objs.filter(o => canControlTableCard(game.user, o.card));
   }
 
+  /**
+   * The cards the user can flip, take, give or discard (see canRevealTableCard).
+   * @param {TableCard[]} objs
+   * @param {object} [options]
+   * @param {boolean} [options.warn=false]  Tell the user when other players' face-down cards were left out
+   * @returns {TableCard[]}
+   */
+  revealable(objs, {warn = false} = {}) {
+    const allowed = objs.filter(o => canRevealTableCard(game.user, o.card));
+    if ( warn && objs.some(o => canControlTableCard(game.user, o.card) && !canRevealTableCard(game.user, o.card)) ) {
+      ui.notifications.warn(t("Notify.FaceDownProtected"));
+    }
+    return allowed;
+  }
+
   async rotate(objs, delta) {
     const updates = this.movable(objs).map(o => ({id: o.card.id, rotation: (o.data.rotation ?? 0) + delta}));
     return api.updateTable(updates);
@@ -309,7 +324,14 @@ export class CardTableLayer extends InteractionLayer {
     const cards = objs.map(o => o.card);
     const single = cards.length === 1 ? cards[0] : null;
     const anyLocked = objs.some(o => o.data.locked);
-    const canActivate = !!single && canControlTableCard(game.user, single);
+    const canActivate = !!single && canRevealTableCard(game.user, single);
+    const canPeek = !!single && ((single.face !== null) || canPeekTableCard(game.user, single));
+    const canMove = this.movable(objs).length > 0;
+    // Cards the user can flip or take off the table; the others in the selection are left where they are
+    const usable = this.revealable(objs).map(o => o.card);
+    const act = fn => () => fn(this.revealable(objs, {warn: true}).map(o => o.card));
+    const canUse = usable.length > 0;
+    const haveDeck = canUse && usable.every(c => S.sourceDeck(c));
     const title = single ? (single.face === null ? t("Menu.FaceDownCard") : single.name)
       : t("Menu.SelectedCount", {count: cards.length});
     const items = [
@@ -318,24 +340,28 @@ export class CardTableLayer extends InteractionLayer {
       {icon: "fa-solid fa-bolt-lightning", label: t("Menu.ActivateDiscard"),
         visible: canActivate && !!S.sourceDeck(single), onClick: () => api.activateCard(single, {then: "discard"})},
       "-",
-      {icon: "fa-solid fa-repeat", label: t("Menu.Flip"), onClick: () => api.flipCards(cards)},
-      {icon: "fa-solid fa-rotate-right", label: t("Menu.RotateRight"), onClick: () => this.rotate(objs, 90)},
-      {icon: "fa-solid fa-rotate-left", label: t("Menu.RotateLeft"), onClick: () => this.rotate(objs, -90)},
+      {icon: "fa-solid fa-repeat", label: t("Menu.Flip"), visible: canUse, onClick: act(api.flipCards)},
+      {icon: "fa-solid fa-rotate-right", label: t("Menu.RotateRight"), visible: canMove,
+        onClick: () => this.rotate(objs, 90)},
+      {icon: "fa-solid fa-rotate-left", label: t("Menu.RotateLeft"), visible: canMove,
+        onClick: () => this.rotate(objs, -90)},
       {icon: "fa-solid fa-magnifying-glass", label: t("Menu.View"),
-        visible: !!single && ((single.face !== null) || game.user.isGM), onClick: () => showZoom({...S.frontData(single), reversed: S.isReversed(single)})},
+        visible: canPeek, onClick: () => showZoom({...S.frontData(single), reversed: S.isReversed(single)})},
       {icon: "fa-solid fa-bullhorn", label: t("Menu.ShowEveryone"),
         visible: !!single && (single.face !== null), onClick: () => api.showToEveryone(single)},
       "-",
-      {icon: "fa-solid fa-hand", label: t("Menu.TakeToHand"), onClick: () => api.takeToHand(cards)},
-      {icon: "fa-solid fa-gift", label: t("Menu.Give"), submenu: true,
-        onClick: () => openMenu(api.giveMenuItems(cards), position, {title: t("Menu.GiveTitle")})},
-      {icon: "fa-solid fa-trash-can", label: t("Menu.Discard"),
-        visible: cards.every(c => S.sourceDeck(c)), onClick: () => api.moveCards(cards, {type: "discard"})},
-      {icon: "fa-solid fa-box-archive", label: t("Menu.ReturnToDeck"),
-        visible: cards.every(c => S.sourceDeck(c)), onClick: () => api.moveCards(cards, {type: "origin"})},
+      {icon: "fa-solid fa-hand", label: t("Menu.TakeToHand"), visible: canUse, onClick: act(api.takeToHand)},
+      {icon: "fa-solid fa-gift", label: t("Menu.Give"), submenu: true, visible: canUse,
+        onClick: act(list => openMenu(api.giveMenuItems(list), position, {title: t("Menu.GiveTitle")}))},
+      {icon: "fa-solid fa-trash-can", label: t("Menu.Discard"), visible: haveDeck,
+        onClick: act(list => api.moveCards(list, {type: "discard"}))},
+      {icon: "fa-solid fa-box-archive", label: t("Menu.ReturnToDeck"), visible: haveDeck,
+        onClick: act(list => api.moveCards(list, {type: "origin"}))},
       "-",
-      {icon: "fa-solid fa-arrow-up", label: t("Menu.BringFront"), onClick: () => this.bringToFront(objs)},
-      {icon: "fa-solid fa-arrow-down", label: t("Menu.SendBack"), onClick: () => this.sendToBack(objs)},
+      {icon: "fa-solid fa-arrow-up", label: t("Menu.BringFront"), visible: canMove,
+        onClick: () => this.bringToFront(objs)},
+      {icon: "fa-solid fa-arrow-down", label: t("Menu.SendBack"), visible: canMove,
+        onClick: () => this.sendToBack(objs)},
       {icon: anyLocked ? "fa-solid fa-lock-open" : "fa-solid fa-lock",
         label: anyLocked ? t("Menu.Unlock") : t("Menu.Lock"),
         visible: game.user.isGM, onClick: () => this.setLocked(objs, !anyLocked)}
@@ -467,9 +493,8 @@ export class CardTableLayer extends InteractionLayer {
 
   /** @override */
   _onDeleteKey(event) {
-    const objs = this.movable(this.selectedCards);
-    if ( !objs.length ) return false;
-    const cards = objs.map(o => o.card).filter(c => S.sourceDeck(c));
+    if ( !this.selected.size ) return false;
+    const cards = this.revealable(this.selectedCards, {warn: true}).map(o => o.card).filter(c => S.sourceDeck(c));
     if ( cards.length ) api.moveCards(cards, {type: "discard"});
     return true;
   }
@@ -662,7 +687,7 @@ class TableCard extends PIXI.Container {
     this.hovered = true;
     this.#drawFrame();
     // A face-down card shows its back to everyone, GM included: hovering never reveals it
-    // (the GM can still look at it on purpose with "Look closer" in its menu)
+    // (the GM and who played it can still look at it on purpose with "Look closer" in its menu)
     if ( this.card.face !== null ) showPreview({...S.frontData(this.card), reversed: S.isReversed(this.card)});
     else showPreview({img: this.card.img, name: t("Menu.FaceDownCard")});
   }
@@ -686,7 +711,7 @@ class TableCard extends PIXI.Container {
   _onClickLeft2(event) {
     event.stopPropagation();
     if ( !this.selected ) this.layer.select(this);
-    api.flipCards(this.layer.movable(this.layer.selectedCards).map(o => o.card));
+    api.flipCards(this.layer.revealable(this.layer.selectedCards, {warn: true}).map(o => o.card));
   }
 
   _onClickRight(event) {
@@ -736,16 +761,15 @@ class TableCard extends PIXI.Container {
       item.o.alpha = 1;
       item.o.zIndex = item.z;
     }
-    if ( overDock ) {
-      await api.takeToHand(drag.items.map(i => i.o.card));
-      return;
-    }
-    // Dropped onto a deck or pile on the table
+    // Dropped onto the hand dock, or onto a deck or pile on the table: the cards leave the table
     const dest = event.interactionData?.destination;
-    const target = dest ? this.layer.dropTargetAt(dest) : null;
-    if ( target ) {
+    const target = (dest && !overDock) ? this.layer.dropTargetAt(dest) : null;
+    if ( overDock || target ) {
       for ( const {o, x, y} of drag.items ) if ( !o.destroyed ) o.position.set(x, y);
-      await api.dropCardsOnStack(drag.items.map(i => i.o.card), target.stack);
+      const cards = this.layer.revealable(drag.items.map(i => i.o), {warn: true}).map(o => o.card);
+      if ( !cards.length ) return;
+      if ( overDock ) await api.takeToHand(cards);
+      else await api.dropCardsOnStack(cards, target.stack);
       return;
     }
 

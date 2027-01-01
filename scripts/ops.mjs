@@ -39,11 +39,37 @@ export function canControlTableCard(user, card) {
   return true;
 }
 
+/**
+ * Can a user look at the face of a card that lies face down on the table? The GM, who played it, and who turned it
+ * face down (they had already seen it).
+ * @param {User} user
+ * @param {Card} card
+ * @returns {boolean}
+ */
+export function canPeekTableCard(user, card) {
+  if ( user.isGM ) return true;
+  const data = card.getFlag(MODULE_ID, "table") ?? {};
+  return [data.placedBy, data.faceDownBy].includes(user.id);
+}
+
+/**
+ * Can a user do something that shows them the face of a table card, or that takes it off the table: flip, activate,
+ * take, give, discard, return to the deck? Moving and rotating a card only needs canControlTableCard.
+ * @param {User} user
+ * @param {Card} card
+ * @returns {boolean}
+ */
+export function canRevealTableCard(user, card) {
+  if ( !canControlTableCard(user, card) ) return false;
+  if ( (card.face !== null) || (getSetting("tableControl") === "open") ) return true;
+  return canPeekTableCard(user, card);
+}
+
 function canTakeFrom(user, card) {
   if ( user.isGM ) return true;
   const stack = card.parent;
   const flags = stack.flags?.[MODULE_ID] ?? {};
-  if ( flags.tableFor ) return canControlTableCard(user, card);
+  if ( flags.tableFor ) return canRevealTableCard(user, card);
   if ( flags.discardOf ) return S.canUseStack(stack, user);
   if ( stack.type === "deck" ) return false;
   return stack.testUserPermission(user, "OWNER");
@@ -276,11 +302,12 @@ export const handlers = {
     const card = getCard(cardUuid);
     const scene = game.scenes.get(sceneId);
     if ( !scene ) fail("Error.NoScene");
-    if ( !canTakeFrom(user, card) ) fail("Error.NoPermission");
-    const table = await S.ensureTablePile(scene);
-    if ( card.parent === table ) {
+    // Already on this table: only a move, which has its own permission check
+    if ( card.parent === S.getTablePile(scene) ) {
       return handlers.updateTable({sceneId, updates: [{id: card.id, x, y}]}, user);
     }
+    if ( !canTakeFrom(user, card) ) fail("Error.NoPermission");
+    const table = await S.ensureTablePile(scene);
     const reversed = (card.parent.type === "deck") && rollReversed(S.deckSettings(card.parent));
     const data = {x: Math.round(x), y: Math.round(y), rotation: placedAngle(user, scene, reversed),
       sort: maxTableSort(table) + 1, locked: false, placedBy: user.id};
@@ -310,7 +337,10 @@ export const handlers = {
       if ( "sort" in u ) next.sort = Math.round(u.sort);
       if ( "locked" in u ) next.locked = !!u.locked;
       const update = {_id: card.id, [`flags.${MODULE_ID}.table`]: next};
-      if ( "face" in u ) update.face = u.face;
+      if ( ("face" in u) && canRevealTableCard(user, card) ) {
+        update.face = u.face;
+        next.faceDownBy = (u.face === null) ? user.id : null;
+      }
       docUpdates.push(update);
     }
     if ( docUpdates.length ) await table.updateEmbeddedDocuments("Card", docUpdates);
@@ -376,7 +406,7 @@ export const handlers = {
     const card = getCard(cardUuid);
     const parent = card.parent;
     const onTable = !!parent.getFlag(MODULE_ID, "tableFor");
-    const allowed = onTable ? canControlTableCard(user, card)
+    const allowed = onTable ? canRevealTableCard(user, card)
       : (user.isGM || ((parent.type !== "deck") && parent.testUserPermission(user, "OWNER")));
     if ( !allowed ) fail("Error.NoPermission");
     const display = {...S.frontData(card), reversed: onTable && S.isReversed(card)};
@@ -394,12 +424,17 @@ export const handlers = {
     const byParent = new Map();
     for ( const card of (cardUuids ?? []).map(getCard) ) {
       const parent = card.parent;
-      const allowed = parent.getFlag(MODULE_ID, "tableFor") ? canControlTableCard(user, card)
+      const onTable = !!parent.getFlag(MODULE_ID, "tableFor");
+      const allowed = onTable ? canRevealTableCard(user, card)
         : (user.isGM || parent.testUserPermission(user, "OWNER"));
       if ( !allowed ) continue;
+      const update = {_id: card.id, face: card.face === null ? 0 : null};
+      // Remember who turned a table card face down: they saw it, so they can turn it back up
+      if ( onTable ) update[`flags.${MODULE_ID}.table.faceDownBy`] = (update.face === null) ? user.id : null;
       if ( !byParent.has(parent) ) byParent.set(parent, []);
-      byParent.get(parent).push({_id: card.id, face: card.face === null ? 0 : null});
+      byParent.get(parent).push(update);
     }
+    if ( !byParent.size ) fail("Error.NoPermission");
     for ( const [parent, updates] of byParent ) await parent.updateEmbeddedDocuments("Card", updates);
     return {ok: true};
   },
