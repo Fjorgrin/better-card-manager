@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.6.2
+
+- Hands: with "Create hands automatically" on, a user who connects without a hand now gets one (before, hands were only created when the user was created and when the GM's client started). Overlapping requests no longer risk creating two hands for the same user.
+
 ## 1.6.1
 
 - Hovering a face-down card on the table no longer shows its face, name and text to the GM: it shows its back, as it does for players. The GM can still look at it on purpose with "Look closer" in its right-click menu.

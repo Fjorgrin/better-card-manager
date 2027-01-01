@@ -237,6 +237,11 @@ Hooks.on("createUser", async user => {
   if ( game.user.isActiveGM && getSetting("autoCreateHands") ) await S.ensureHand(user);
 });
 
+// A user who connects without a hand gets one (for example a user created while the GM's client missed it)
+Hooks.on("userConnected", async (user, connected) => {
+  if ( connected && game.user.isActiveGM && getSetting("autoCreateHands") ) await S.ensureHand(user);
+});
+
 /* -------------------------------------------- */
 /*  Migration                                   */
 /* -------------------------------------------- */

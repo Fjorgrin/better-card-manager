@@ -47,17 +47,25 @@ export function handsForUser(user = game.user) {
   return list.concat(others);
 }
 
+/** Hands being created, by user id, so that overlapping calls do not create two hands for the same user. */
+const pendingHands = new Map();
+
 export async function ensureHand(user) {
   const existing = findHand(user.id);
   if ( existing ) return existing;
-  const folder = await ensureFolder();
-  return Cards.implementation.create({
-    name: t("Stack.HandName", {name: user.name}),
-    type: "hand",
-    folder: folder.id,
-    ownership: {default: LEVELS().LIMITED, [user.id]: LEVELS().OWNER},
-    flags: {[MODULE_ID]: {handOf: user.id}}
-  });
+  if ( pendingHands.has(user.id) ) return pendingHands.get(user.id);
+  const creation = (async () => {
+    const folder = await ensureFolder();
+    return Cards.implementation.create({
+      name: t("Stack.HandName", {name: user.name}),
+      type: "hand",
+      folder: folder.id,
+      ownership: {default: LEVELS().LIMITED, [user.id]: LEVELS().OWNER},
+      flags: {[MODULE_ID]: {handOf: user.id}}
+    });
+  })().finally(() => pendingHands.delete(user.id));
+  pendingHands.set(user.id, creation);
+  return creation;
 }
 
 /* -------------------------------------------- */
